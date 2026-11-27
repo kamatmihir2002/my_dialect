@@ -1,9 +1,4 @@
-func.func @add(%a : i32) -> i32 {
-    %res = mydialect.add %a, %a : i32
-    return %res : i32
-}
-
-func.func @sub(%a : i32, %b : i32) -> i32 {
-    %res = mydialect.sub %a, %a : i32
-    return %res : i32
+func.func @add(%a : i8) -> i16 {
+    %res = mydialect.add %a<i8>, %a<i8> : {explicit} i16
+    return %res : i16
 }

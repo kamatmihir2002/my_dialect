@@ -3,7 +3,9 @@
 
 #include "mlir/IR/OpDefinition.h"
 #include "mlir/IR/OpImplementation.h"
-
+#include "mlir/IR/Types.h"
+#include "mlir/IR/BuiltinTypes.h"
+#include "mlir/IR/BuiltinAttributes.h"
 
 #define GET_OP_CLASSES
 #include "my_dialect/my_dialect.h.inc"
