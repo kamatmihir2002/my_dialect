@@ -6,6 +6,6 @@
 
 
 #define GET_OP_CLASSES
-#include "my_dialect/mydialect.h.inc"
+#include "my_dialect/my_dialect.h.inc"
 
 #endif

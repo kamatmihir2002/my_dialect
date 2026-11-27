@@ -1,7 +1,7 @@
 #ifndef MY_DIALECT_OP
 #define MY_DIALECT_OP
 
-include "my_dialect/mydialect.td"
+include "my_dialect/my_dialect_dialect.td"
 
 include "mlir/IR/OpBase.td"
 

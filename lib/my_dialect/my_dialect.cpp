@@ -3,11 +3,11 @@
 
 using namespace mlir;
 
-#include "my_dialect/mydialectDialect.cpp.inc"
+#include "my_dialect/my_dialectDialect.cpp.inc"
 
 void mydialect::mydialect::initialize() {
     addOperations<
         #define GET_OP_LIST
-        #include "my_dialect/mydialect.cpp.inc"
+        #include "my_dialect/my_dialect.cpp.inc"
         >();
 }

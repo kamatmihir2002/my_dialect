@@ -1,4 +1,4 @@
-add_mlir_dialect_library(MLIRmydialect
+add_mlir_dialect_library(MLIRmy_dialect
         my_dialect.cpp
         my_dialect_ops.cpp
         
@@ -6,7 +6,7 @@ add_mlir_dialect_library(MLIRmydialect
         ${PROJECT_SOURCE_DIR}/include/my_dialect
 
         DEPENDS
-        MLIRmydialectIncGen
+        MLIRmy_dialectIncGen
 
         LINK_LIBS PUBLIC
         MLIRIR

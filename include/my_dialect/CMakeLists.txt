@@ -1,1 +1,1 @@
-add_mlir_dialect(mydialect mydialect)
+add_mlir_dialect(my_dialect mydialect)
