@@ -20,7 +20,10 @@
 // Reference:
 // https://github.com/llvm/llvm-project/blob/main/mlir/examples/standalone/standalone-opt/standalone-opt.cpp
 
+#include "my_dialect/my_dialect_lowering.h"
+
 #include "mlir/IR/DialectRegistry.h"
+#include "mlir/Pass/PassRegistry.h"
 #include "mlir/InitAllDialects.h"
 #include "mlir/InitAllPasses.h"
 #include "mlir/Tools/mlir-opt/MlirOptMain.h"
@@ -29,6 +32,7 @@
 #include "my_dialect/my_dialect_ops.h"
 
 // #include "arithmeticops/Passes.h"
+static mlir::PassRegistration<lower_mydialect_pass> mydialect_reg;
 
 int main(int argc, char **argv) {
   mlir::DialectRegistry registry;

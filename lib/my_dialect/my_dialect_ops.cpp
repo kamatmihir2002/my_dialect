@@ -3,8 +3,6 @@
 #include "mlir/IR/Builders.h"
 #include "mlir/IR/OpDefinition.h"
 
-
-
 using namespace mlir;
 
 #define GET_OP_CLASSES
@@ -14,11 +12,7 @@ LogicalResult mydialect::dialect_add::verify() {
     Type var_a = getValueA().getType();
     Type var_b = getValueB().getType();
     Type var_res = getValueRes().getType();
-    
-    if (var_a != var_b) {
-        return emitOpError() << "Currently supports operands being same.\n";
-    }
-
+   
     unsigned int wa = 0, wb = 0, wres = 0;
     if (auto intType = dyn_cast<IntegerType>(var_a)) {
         wa = intType.getWidth();
@@ -42,10 +36,6 @@ LogicalResult mydialect::dialect_sub::verify() {
     Type var_a = getValueA().getType();
     Type var_b = getValueB().getType();
     Type var_res = getValueRes().getType();
-    
-    if (var_a != var_b) {
-        return emitOpError() << "Currently supports operands being same.\n";
-    }
 
     unsigned int wa = 0, wb = 0, wres = 0;
     if (auto intType = dyn_cast<IntegerType>(var_a)) {
