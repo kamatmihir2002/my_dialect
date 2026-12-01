@@ -16,3 +16,12 @@ cmake -S . -B build && cmake --build build
 ```
 
 Create the build directory if cmake doesn't automatically create one for you. 
+
+## Testing
+
+To test, run
+
+```
+cmake -S . -B build && cmake --build build --target test
+```
+
