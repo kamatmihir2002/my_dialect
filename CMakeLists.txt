@@ -39,5 +39,8 @@ add_subdirectory(tools)
 
 
 enable_testing()
-add_test(NAME mlir-test COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/mlirtest.mlir)
-
+add_test(NAME mlir-test COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add.mlir)
+add_test(NAME mlir-test-2 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_no_opt_no_def.mlir)
+add_test(NAME mlir-test-3 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_no_opt_with_def.mlir)
+add_test(NAME mlir-test-4 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_no_def.mlir)
+add_test(NAME mlir-test-5 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_with_def.mlir)
