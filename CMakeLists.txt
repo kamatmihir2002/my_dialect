@@ -36,3 +36,8 @@ link_directories(${LLVM_BUILD_LIBRARY_DIR})
 add_subdirectory(include/my_dialect)
 add_subdirectory(lib/my_dialect)
 add_subdirectory(tools)
+
+
+enable_testing()
+add_test(NAME mlir-test COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/mlirtest.mlir)
+
