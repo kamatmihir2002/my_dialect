@@ -39,6 +39,7 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
     unsigned w2 = t2.getIntOrFloatBitWidth();
     unsigned wres = tres.getIntOrFloatBitWidth();
 
+    // (a > b)? (a > c)? a:c : (b > c)? b:c
     // store both the max width and the type with the max width
     Type maxwidth_type;
     unsigned maxwidth = 0;
@@ -54,8 +55,14 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
       }
     }
     else {
-      maxwidth = w2;
-      maxwidth_type = t2;
+      if (w2 > wres) {
+        maxwidth = w2;
+        maxwidth_type = t2;
+      }
+      else {
+        maxwidth = wres;
+        maxwidth_type = tres;
+      }
     }
 
 
@@ -75,6 +82,9 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
     // truncate to result if result less than max width
     if (wres < maxwidth) {
       v3 = arith::TruncIOp::create(rewriter, loc, tres, v3);
+    }
+    if (wres > maxwidth) {
+      v3 = arith::ExtUIOp::create(rewriter, loc, tres, v3);
     }
 
     rewriter.replaceOp(addop, v3);
