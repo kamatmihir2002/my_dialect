@@ -68,12 +68,12 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
 
     // extend arg1 if less
     if (maxwidth > w1) {
-      v1 = arith::ExtUIOp::create(rewriter, loc, maxwidth_type, v1);
+      v1 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v1);
     }
 
     // extend arg2 if less
     if (maxwidth > w2) {
-      v2 = arith::ExtUIOp::create(rewriter, loc, maxwidth_type, v2);
+      v2 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v2);
     }
 
     // add
@@ -84,7 +84,7 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
       v3 = arith::TruncIOp::create(rewriter, loc, tres, v3);
     }
     if (wres > maxwidth) {
-      v3 = arith::ExtUIOp::create(rewriter, loc, tres, v3);
+      v3 = arith::ExtSIOp::create(rewriter, loc, tres, v3);
     }
 
     rewriter.replaceOp(addop, v3);
