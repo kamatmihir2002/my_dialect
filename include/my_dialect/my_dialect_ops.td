@@ -24,9 +24,9 @@ def my_dialect_sub : my_dialect_op<"sub", []> {
 }
 
 def my_dialect_muldiv_add : my_dialect_op<"muldivadd", []> {
-    let arguments = (ins AnyTypeOf<[I8, I16, I32]>:$value_a, AnyTypeOf<[I8, I16, I32]>:$value_b, Optional<AnyTypeOf<[I8, I16, I32]>>:$opt);
+    let arguments = (ins AnyTypeOf<[I8, I16, I32]>:$value_a, AnyTypeOf<[I8, I16, I32]>:$value_b, Optional<AnyTypeOf<[I8, I16, I32]>>:$opt, DefaultValuedAttr<I32Attr, "10">:$def_val);
     let results = (outs AnyTypeOf<[I8, I16, I32]>:$value_res);
-    let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` ( `,` $opt^ `<` type($opt) `>`)? `:` attr-dict type($value_res)";
+    let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` ( `,` $opt^ `<` type($opt) `>`)? ( `by` $def_val^ )? `:` attr-dict type($value_res)";
 
 }
 
