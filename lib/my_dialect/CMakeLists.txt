@@ -1,6 +1,7 @@
 add_mlir_dialect_library(MLIRmy_dialect
         my_dialect.cpp
         my_dialect_ops.cpp
+        my_dialect_lowering.cpp
         
         
         ADDITIONAL_HEADER_DIRS
@@ -8,6 +9,7 @@ add_mlir_dialect_library(MLIRmy_dialect
 
         DEPENDS
         MLIRmy_dialectIncGen
+        MLIRmy_dialectPassesIncGen
 
         LINK_LIBS PUBLIC
         MLIRIR

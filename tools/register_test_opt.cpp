@@ -32,6 +32,7 @@
 
 #include "my_dialect/my_dialect_dialect.h"
 #include "my_dialect/my_dialect_ops.h"
+#include "my_dialect/my_dialect_passes.h"
 
 // static mlir::PassRegistration<lower_mydialect_pass> mydialect_reg;
 
@@ -44,6 +45,10 @@ int main(int argc, char **argv) {
 
   // 2. Register your custom dialect
   registry.insert<mydialect::mydialect>();
+
+  // register pass
+  mydialect::registerlower_mydialect_pass();
+
 
   // 3. Launch the standard mlir-opt CLI loop
   return mlir::asMainReturnCode(
