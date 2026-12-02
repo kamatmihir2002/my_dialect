@@ -11,8 +11,8 @@ set(MY_TEST_DEPENDS
   reg_test_opt
 )
 
-add_lit_testsuite(check-my-project "Running the my-project regression tests"
+add_lit_testsuite(check-mydialect "Running the my-project regression tests"
   ${CMAKE_CURRENT_BINARY_DIR}
   DEPENDS ${MY_TEST_DEPENDS}
 )
-set_target_properties(check-my-project PROPERTIES FOLDER "Tests")
+set_target_properties(check-mydialect PROPERTIES FOLDER "Tests")
