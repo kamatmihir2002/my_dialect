@@ -1,12 +1,19 @@
 #include "mlir/IR/PatternMatch.h"
+#include "mlir/IR/ValueRange.h"
+
+// #include "llvm/ADT/SmallVector.h"
 
 #include "my_dialect/my_dialect_dialect.h"
 #include "my_dialect/my_dialect_ops.h"
 #include "my_dialect/my_dialect_passes.h"
 
 #include "mlir/Dialect/Arith/IR/Arith.h"
+#include "mlir/Dialect/Linalg/IR/Linalg.h"
+#include "mlir/Dialect/Math/IR/Math.h"
+#include "mlir/Dialect/Tensor/IR/Tensor.h"
+
+
 #include "mlir/Transforms/DialectConversion.h"
-#include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/IR/TypeUtilities.h"
 
@@ -220,11 +227,102 @@ class lower_muldiv_add : public OpConversionPattern<mydialect::dialect_muldiv_ad
   }
 };
 
+class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp> {
+  using OpConversionPattern<mydialect::dialect_logaddexp>::OpConversionPattern;
+
+  LogicalResult matchAndRewrite(mydialect::dialect_logaddexp logaddexp_op, OpAdaptor adaptor, ConversionPatternRewriter& rewriter) const override {
+    /** put rewrite here */
+
+    Location loc = logaddexp_op.getLoc();
+
+    Value a = adaptor.getValueA();
+    Value b = adaptor.getValueB();
+    Value out = adaptor.getValueOut();
+
+    auto shapedType = llvm::cast<ShapedType>(a.getType());
+    int64_t rank = shapedType.getRank();
+
+    AffineMap idMap = rewriter.getMultiDimIdentityMap(rank);
+    SmallVector<AffineMap, 3> indexingMaps3 = {idMap, idMap, idMap};
+    SmallVector<AffineMap, 2> indexingMaps2 = {idMap, idMap};
+
+    auto k_add = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::add);
+    auto k_abs = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::abs);
+    auto k_sub = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::sub);
+    auto k_negf = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::negf);
+    auto k_exp = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::exp);
+    auto k_log1p = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::log1p);
+    auto k_max_signed = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::max_signed);
+
+    // k = linalg elementwise max_signed a, b
+    auto vb5 = linalg::ElementwiseOp::create(rewriter, loc,
+      /**ins*/ SmallVector<Value>{a, b}, 
+      /**outs*/ ValueRange(out),
+      k_max_signed,
+      rewriter.getAffineMapArrayAttr(indexingMaps3)
+    ).getResult(0);
+
+    // p = linalg elementwise sub a, b
+    auto va1 = linalg::ElementwiseOp::create(rewriter, loc,
+        /**ins*/ SmallVector<Value>{a, b}, 
+        /**outs*/ ValueRange(out),
+        k_sub,
+        rewriter.getAffineMapArrayAttr(indexingMaps3)
+      ).getResult(0);
+
+    // q = linalg elementwise abs p
+    auto va2 = linalg::ElementwiseOp::create(rewriter, loc,
+        /**ins*/ ValueRange(va1), 
+        /**outs*/ ValueRange(out),
+        k_abs,
+        rewriter.getAffineMapArrayAttr(indexingMaps2)
+      ).getResult(0);
+    
+    // r = linalg elementwise negf q
+     auto va3 = linalg::ElementwiseOp::create(rewriter, loc,
+        /**ins*/ ValueRange(va2), 
+        /**outs*/ ValueRange(out),
+        k_negf,
+        rewriter.getAffineMapArrayAttr(indexingMaps2)
+      ).getResult(0);
+
+    // s = linalg elementwise exp r
+    auto va4 = linalg::ElementwiseOp::create(rewriter, loc,
+      /**ins*/ ValueRange(va3), 
+      /**outs*/ ValueRange(out),
+      k_exp,
+      rewriter.getAffineMapArrayAttr(indexingMaps2)
+    ).getResult(0);
+
+    // u = linalg elementwise log1p t
+    auto va5 = linalg::ElementwiseOp::create(rewriter, loc,
+      /**ins*/ ValueRange(va4), 
+      /**outs*/ ValueRange(out),
+      k_log1p,
+      rewriter.getAffineMapArrayAttr(indexingMaps2)
+    ).getResult(0);
+
+    
+
+    // res = linalg elementwise add k, u
+    auto resf = linalg::ElementwiseOp::create(rewriter, loc,
+      /**ins*/ SmallVector<Value>{va5, vb5}, 
+      /**outs*/ ValueRange(out),
+      k_add,
+      rewriter.getAffineMapArrayAttr(indexingMaps3)
+    ).getResult(0);
+
+    rewriter.replaceOp(logaddexp_op, resf);
+    return success();
+    // return rewriter.notifyMatchFailure(logaddexp_op, "is this even runing???");
+  }
+};
+
 void add_lowerings(RewritePatternSet& set) {
   set.add<lower_add>(set.getContext());
   set.add<lower_sub>(set.getContext());
   set.add<lower_muldiv_add>(set.getContext());
-
+  set.add<lower_logaddexp>(set.getContext());
 }
 
 
@@ -250,12 +348,16 @@ class lower_mydialect_pass : public mydialect::impl::lower_mydialect_passBase<lo
 
     // go through addLegalOps
     target.addLegalDialect<arith::ArithDialect>();
+    target.addLegalDialect<linalg::LinalgDialect>();
+    target.addLegalDialect<math::MathDialect>();
+    target.addLegalDialect<tensor::TensorDialect>();
 
-    target.addIllegalDialect<mydialect::mydialect>();
+    // target.addIllegalDialect<mydialect::mydialect>();
     
-    // target.addIllegalOp<mydialect::dialect_add>();
-    // target.addIllegalOp<mydialect::dialect_sub>();
-    // target.addIllegalOp<mydialect::dialect_muldiv_add>();
+    target.addIllegalOp<mydialect::dialect_add>();
+    target.addIllegalOp<mydialect::dialect_sub>();
+    target.addIllegalOp<mydialect::dialect_muldiv_add>();
+    target.addIllegalOp<mydialect::dialect_logaddexp>();
 
     // ^^ can be adIllegalDialect as well if the entire dialect is guaranteed to be converted.
 
