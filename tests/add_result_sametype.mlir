@@ -1,5 +1,9 @@
-// add same type and result same type
+// RUN: reg_test_opt --mydialect-to-arith %s | FileCheck %s
+
+// CHECK-LABEL: func.func @add_truncate
 func.func @add_truncate(%a : i32, %b : i32) -> i32 {
+    // CHECK: arith.addi
+    // CHECK-NOT: mydialect.add
     %res = mydialect.add %a <i32> , %b <i32> : {explicit} i32
     return %res : i32
 }

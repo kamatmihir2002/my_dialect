@@ -39,21 +39,22 @@ add_subdirectory(tools)
 
 
 enable_testing()
-add_test(NAME mlir-test-2 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_no_opt_no_def.mlir)
-add_test(NAME mlir-test-3 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_no_opt_with_def.mlir)
-add_test(NAME mlir-test-4 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_no_def.mlir)
-add_test(NAME mlir-test-5 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_with_def.mlir)
-add_test(NAME mlir-test-check-lowering-pass-registration 
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_with_def.mlir --help | grep mydialect-to-arith)
-add_test(NAME mlir-test-add-cast-same-types 
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_result_sametype.mlir --mydialect-to-arith)
-add_test(NAME mlir-test-add-cast-args-same-type-result-trunc
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_result_trunc.mlir --mydialect-to-arith)
-add_test(NAME mlir-test-add-cast-args-same-type-result-ext
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_result_ext.mlir --mydialect-to-arith)
-add_test(NAME mlir-test-add-cast-args-extend-result-same
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_arg_ext_result_same.mlir --mydialect-to-arith)
-add_test(NAME mlir-test-add-cast-args-extend-result-trunc
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_arg_result_trunc.mlir --mydialect-to-arith)
-add_test(NAME mlir-test-add-cast-args-result-both-ext
-    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_arg_ext_result_ext.mlir --mydialect-to-arith)
+add_subdirectory(tests)
+# add_test(NAME mlir-test-2 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_no_opt_no_def.mlir)
+# add_test(NAME mlir-test-3 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_no_opt_with_def.mlir)
+# add_test(NAME mlir-test-4 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_no_def.mlir)
+#add_test(NAME mlir-test-5 COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_with_def.mlir)
+#add_test(NAME mlir-test-check-lowering-pass-registration 
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/muldivadd_with_opt_with_def.mlir --help | grep mydialect-to-arith)
+#add_test(NAME mlir-test-add-cast-same-types 
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_result_sametype.mlir --mydialect-to-arith)
+#add_test(NAME mlir-test-add-cast-args-same-type-result-trunc
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_result_trunc.mlir --mydialect-to-arith)
+#add_test(NAME mlir-test-add-cast-args-same-type-result-ext
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_result_ext.mlir --mydialect-to-arith)
+#add_test(NAME mlir-test-add-cast-args-extend-result-same
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_arg_ext_result_same.mlir --mydialect-to-arith)
+#add_test(NAME mlir-test-add-cast-args-extend-result-trunc
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_arg_result_trunc.mlir --mydialect-to-arith)
+#add_test(NAME mlir-test-add-cast-args-result-both-ext
+#    COMMAND ${PROJECT_BINARY_DIR}/bin/reg_test_opt ${PROJECT_SOURCE_DIR}/tests/add_arg_ext_result_ext.mlir --mydialect-to-arith)
