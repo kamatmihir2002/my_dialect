@@ -21,6 +21,7 @@ using namespace mlir;
 class lower_add : public OpConversionPattern<mydialect::dialect_add> {
   using OpConversionPattern<mydialect::dialect_add>::OpConversionPattern;
 
+  // any other options other than matchandrewrite
   LogicalResult matchAndRewrite(mydialect::dialect_add addop, OpAdaptor adaptor, ConversionPatternRewriter& rewriter) const override {
     /** put rewrite here */
     
@@ -93,6 +94,24 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
   }
 };
 
+/**
+Are there other options other than overriding matchAndRewrite for patterns?
+Yes. We can generate rewrite patterns through td file definition as well, by inheriting from Pat<source, result>
+Why do we use applyPartialConversion in this case, not applyFullConversion or any other patterns?
+partial conversion = convert until illegal dialect/op found
+full conversion = convert if and only if all the result dialects/ops are explicitly marked legal.
+
+That is why in this case the partial conversion is used. because we are lowering only our dialect to arith, while keeping others same. If we want to convert a collection of dialects/ops EXPLICITLY to another set of dialects/ops, we would use full conversion, e.g. generally at the end of the pipeline, converting to llvm dialect
+Is marking legality and illegality for dialects and ops mandatory?
+For a partial conversion it is not mandatory. however, applying partial converison on empty target won't really do anything. For a full conversion it is mandatory. Because it explicitly converts to target dialects, having an empty target would fail on fullconversion
+
+Are there other options other than overriding matchAndRewrite for patterns?
+
+Why do we use applyPartialConversion in this case, not applyFullConversion or any other patterns?
+
+Is marking legality and illegality for dialects and ops mandatory?
+
+*/
 class lower_sub : public OpConversionPattern<mydialect::dialect_sub> {
   using OpConversionPattern<mydialect::dialect_sub>::OpConversionPattern;
 
@@ -151,7 +170,7 @@ class lower_sub : public OpConversionPattern<mydialect::dialect_sub> {
       v2 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v2);
     }
 
-    // add
+    // sub
     Value v3 = arith::SubIOp::create(rewriter, loc, v1, v2);
     
     // truncate to result if result less than max width
@@ -168,10 +187,64 @@ class lower_sub : public OpConversionPattern<mydialect::dialect_sub> {
   }
 };
 
+class lower_muldiv_add : public OpConversionPattern<mydialect::dialect_muldiv_add> {
+  using OpConversionPattern<mydialect::dialect_muldiv_add>::OpConversionPattern;
+
+  LogicalResult matchAndRewrite(mydialect::dialect_muldiv_add mdop, OpAdaptor adaptor, ConversionPatternRewriter& rewriter) const override {
+    /** put rewrite here */
+    
+
+    // this is quite straightforward, extend all args to i32 if not already
+
+    // because the attribute type is i32, all calculations have to be in i32.
+
+    Location loc = mdop.getLoc();
+    Type final_type = mdop.getType();
+    
+    IntegerAttr def_val = adaptor.getDefValAttr();
+    Type attr_i32 =  def_val.getType();
+    Value vc = arith::ConstantOp::create(rewriter, loc, attr_i32, def_val);
+    
+    Value v1 = adaptor.getValueA();
+    Value v2 = adaptor.getValueB();
+
+    if (v1.getType().getIntOrFloatBitWidth() != 32) {
+      v1 = arith::ExtSIOp::create(rewriter, loc, attr_i32, v1);
+    }
+    
+    if (v2.getType().getIntOrFloatBitWidth() != 32) {
+      v2 = arith::ExtSIOp::create(rewriter, loc, attr_i32, v2);
+    }
+
+    Value v4 = arith::MulIOp::create(rewriter, loc, v1, v2);
+    Value v5 = arith::DivSIOp::create(rewriter, loc, v4, vc);
+
+    Value v6 = v5;
+    
+    if (Value optVal3 = adaptor.getOpt()) {
+      if (optVal3.getType().getIntOrFloatBitWidth() != 32) {
+        optVal3 = arith::ExtSIOp::create(rewriter, loc, attr_i32, optVal3);
+      }
+
+      v6 = arith::AddIOp::create(rewriter, loc, v5, optVal3);
+    }
+    
+    if (final_type.getIntOrFloatBitWidth() != 32) {
+      v6 = arith::TruncIOp::create(rewriter, loc, final_type, v6);
+    }
+
+    rewriter.replaceOp(mdop, v6);
+    return success();
+  }
+};
+
 void add_lowerings(RewritePatternSet& set) {
   set.add<lower_add>(set.getContext());
   set.add<lower_sub>(set.getContext());
+  set.add<lower_muldiv_add>(set.getContext());
+
 }
+
 
 
 /**
@@ -192,6 +265,8 @@ class lower_mydialect_pass : public mydialect::impl::lower_mydialect_passBase<lo
     ModuleOp module = getOperation();
 
     ConversionTarget target(*context);
+
+    // go through addLegalOps
     target.addLegalDialect<arith::ArithDialect>();
     target.addIllegalOp<mydialect::dialect_add>();
     target.addIllegalOp<mydialect::dialect_sub>();
@@ -200,6 +275,8 @@ class lower_mydialect_pass : public mydialect::impl::lower_mydialect_passBase<lo
 
     RewritePatternSet set(context);
     add_lowerings(set);
+
+    // why partialconversion instead of others
     if (failed(applyPartialConversion(module, target, std::move(set))))
       signalPassFailure();
   }
