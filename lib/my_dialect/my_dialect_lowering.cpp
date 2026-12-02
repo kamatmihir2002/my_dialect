@@ -268,8 +268,12 @@ class lower_mydialect_pass : public mydialect::impl::lower_mydialect_passBase<lo
 
     // go through addLegalOps
     target.addLegalDialect<arith::ArithDialect>();
-    target.addIllegalOp<mydialect::dialect_add>();
-    target.addIllegalOp<mydialect::dialect_sub>();
+
+    target.addIllegalDialect<mydialect::mydialect>();
+    
+    // target.addIllegalOp<mydialect::dialect_add>();
+    // target.addIllegalOp<mydialect::dialect_sub>();
+    // target.addIllegalOp<mydialect::dialect_muldiv_add>();
 
     // ^^ can be adIllegalDialect as well if the entire dialect is guaranteed to be converted.
 
