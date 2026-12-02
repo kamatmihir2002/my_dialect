@@ -11,7 +11,7 @@ set(MY_TEST_DEPENDS
   reg_test_opt
 )
 
-add_lit_testsuite(check-mydialect "Running the my-project regression tests"
+add_lit_testsuite(check-mydialect "Running mydialect tests"
   ${CMAKE_CURRENT_BINARY_DIR}
   DEPENDS ${MY_TEST_DEPENDS}
 )
