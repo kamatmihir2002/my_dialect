@@ -94,24 +94,6 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
   }
 };
 
-/**
-Are there other options other than overriding matchAndRewrite for patterns?
-Yes. We can generate rewrite patterns through td file definition as well, by inheriting from Pat<source, result>
-Why do we use applyPartialConversion in this case, not applyFullConversion or any other patterns?
-partial conversion = convert until illegal dialect/op found
-full conversion = convert if and only if all the result dialects/ops are explicitly marked legal.
-
-That is why in this case the partial conversion is used. because we are lowering only our dialect to arith, while keeping others same. If we want to convert a collection of dialects/ops EXPLICITLY to another set of dialects/ops, we would use full conversion, e.g. generally at the end of the pipeline, converting to llvm dialect
-Is marking legality and illegality for dialects and ops mandatory?
-For a partial conversion it is not mandatory. however, applying partial converison on empty target won't really do anything. For a full conversion it is mandatory. Because it explicitly converts to target dialects, having an empty target would fail on fullconversion
-
-Are there other options other than overriding matchAndRewrite for patterns?
-
-Why do we use applyPartialConversion in this case, not applyFullConversion or any other patterns?
-
-Is marking legality and illegality for dialects and ops mandatory?
-
-*/
 class lower_sub : public OpConversionPattern<mydialect::dialect_sub> {
   using OpConversionPattern<mydialect::dialect_sub>::OpConversionPattern;
 
