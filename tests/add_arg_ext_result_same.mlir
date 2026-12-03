@@ -1,4 +1,4 @@
-// RUN: reg_test_opt --mydialect-to-arith-linalg %s | FileCheck %s
+// RUN: reg_test_opt --mydialect-to-arith %s | FileCheck %s
 
 // CHECK-LABEL: func.func @add_truncate
 func.func @add_truncate(%a : i8, %b : i16) -> i16 {

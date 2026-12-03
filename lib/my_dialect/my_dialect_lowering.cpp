@@ -322,7 +322,6 @@ void add_lowerings(RewritePatternSet& set) {
   set.add<lower_add>(set.getContext());
   set.add<lower_sub>(set.getContext());
   set.add<lower_muldiv_add>(set.getContext());
-  set.add<lower_logaddexp>(set.getContext());
 }
 
 
@@ -334,11 +333,46 @@ Actual function to run lowering defined below, after including .h.inc:
 */
 
 namespace mydialect {
-#define GEN_PASS_DEF_LOWER_MYDIALECT_PASS
+#define GEN_PASS_DEF_LOWER_MYDIALECT_PASS_TO_ARITH
+#include "my_dialect/my_dialectPasses.h.inc"
+
+#define GEN_PASS_DEF_LOWER_MYDIALECT_PASS_TO_LINALG
 #include "my_dialect/my_dialectPasses.h.inc"
 }
 
-class lower_mydialect_pass : public mydialect::impl::lower_mydialect_passBase<lower_mydialect_pass> {
+class lower_mydialect_pass_to_arith : public mydialect::impl::lower_mydialect_pass_to_arithBase<lower_mydialect_pass_to_arith> {
+
+  void runOnOperation() override {
+    MLIRContext* context = &getContext();
+    ModuleOp module = getOperation();
+
+    ConversionTarget target(*context);
+
+    // go through addLegalOps
+    target.addLegalDialect<arith::ArithDialect>();
+    // target.addLegalDialect<linalg::LinalgDialect>();
+    // target.addLegalDialect<math::MathDialect>();
+    // target.addLegalDialect<tensor::TensorDialect>();
+
+    // target.addIllegalDialect<mydialect::mydialect>();
+    
+    target.addIllegalOp<mydialect::dialect_add>();
+    target.addIllegalOp<mydialect::dialect_sub>();
+    target.addIllegalOp<mydialect::dialect_muldiv_add>();
+    // target.addIllegalOp<mydialect::dialect_logaddexp>();
+
+    // ^^ can be adIllegalDialect as well if the entire dialect is guaranteed to be converted.
+
+    RewritePatternSet set(context);
+    add_lowerings(set);
+
+    // why partialconversion instead of others
+    if (failed(applyPartialConversion(module, target, std::move(set))))
+      signalPassFailure();
+  }
+};
+
+class lower_mydialect_pass_to_linalg : public mydialect::impl::lower_mydialect_pass_to_linalgBase<lower_mydialect_pass_to_linalg> {
 
   void runOnOperation() override {
     MLIRContext* context = &getContext();
@@ -354,15 +388,16 @@ class lower_mydialect_pass : public mydialect::impl::lower_mydialect_passBase<lo
 
     // target.addIllegalDialect<mydialect::mydialect>();
     
-    target.addIllegalOp<mydialect::dialect_add>();
-    target.addIllegalOp<mydialect::dialect_sub>();
-    target.addIllegalOp<mydialect::dialect_muldiv_add>();
+    // target.addIllegalOp<mydialect::dialect_add>();
+    // target.addIllegalOp<mydialect::dialect_sub>();
+    // target.addIllegalOp<mydialect::dialect_muldiv_add>();
     target.addIllegalOp<mydialect::dialect_logaddexp>();
 
     // ^^ can be adIllegalDialect as well if the entire dialect is guaranteed to be converted.
 
     RewritePatternSet set(context);
     add_lowerings(set);
+    set.add<lower_logaddexp>(set.getContext());
 
     // why partialconversion instead of others
     if (failed(applyPartialConversion(module, target, std::move(set))))

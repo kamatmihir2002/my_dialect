@@ -47,7 +47,8 @@ int main(int argc, char **argv) {
   registry.insert<mydialect::mydialect>();
 
   // register pass
-  mydialect::registerlower_mydialect_pass();
+  mydialect::registerlower_mydialect_pass_to_arith();
+  mydialect::registerlower_mydialect_pass_to_linalg();
 
 
   // 3. Launch the standard mlir-opt CLI loop

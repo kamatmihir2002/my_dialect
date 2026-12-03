@@ -1,4 +1,4 @@
-// RUN: reg_test_opt --mydialect-to-arith-linalg %s | FileCheck %s
+// RUN: reg_test_opt --mydialect-to-arith %s | FileCheck %s
 
 // CHECK-LABEL: func.func @muldivadd
 func.func @muldivadd(%a : i32, %b : i32) -> i32 {
