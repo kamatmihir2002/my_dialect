@@ -9,9 +9,20 @@ This is a sample template repo for creating custom mlir dialects. This dialect, 
 
 # Build
 
+## Virtual Environment
+
+It is recommended that a virtual environment be initialized to install the required packages.
+
+```
+python3.10 -m venv .venv/private
+source .venv/private/bin/activate
+python3.10 -m pip install --upgrade pip
+pip install -r requirements.txt
+
+```
 ## Prerequisites
 
-You must have the LLVM libraries and headers installed for thi to build.
+You must have the LLVM libraries and headers installed for this to build. Additionally nanobind must be available, which should be covered if a virtual environment has been created and the requirements are installed.
 
 ## Building
 
