@@ -50,7 +50,7 @@ if(MLIR_ENABLE_BINDINGS_PYTHON)
     set(MLIR_BINDINGS_PYTHON_INSTALL_PREFIX "python_packages/mydialect/${MLIR_PYTHON_PACKAGE_PREFIX}" CACHE STRING "" FORCE)
   endif()
   find_package(Python 3.10 EXACT REQUIRED COMPONENTS Interpreter Development.Module REQUIRED)    
-  find_package(nanobind CONFIG REQUIRED HINTS "/home/mcw/.local/lib/python3.10/site-packages/nanobind/cmake")
+  find_package(nanobind CONFIG REQUIRED HINTS ".venv/private/lib/python3.10/site-packages/nanobind/cmake")
   add_subdirectory(python)
 endif()
 

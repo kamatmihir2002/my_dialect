@@ -11,7 +11,7 @@ This is a sample template repo for creating custom mlir dialects. This dialect, 
 
 ## Virtual Environment
 
-It is recommended that a virtual environment be initialized to install the required packages.
+It is MUST that a virtual environment be initialized in the following way to install the required packages:
 
 ```
 python3.10 -m venv .venv/private
