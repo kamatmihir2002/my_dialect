@@ -35,6 +35,25 @@ link_directories(${LLVM_BUILD_LIBRARY_DIR})
 
 add_subdirectory(include/my_dialect)
 add_subdirectory(lib/my_dialect)
+add_subdirectory(lib/CAPI)
+
+if(MLIR_ENABLE_BINDINGS_PYTHON)
+  message(STATUS "Enabling Python API")
+ 
+  if(NOT MLIR_PYTHON_PACKAGE_PREFIX)
+    set(MLIR_PYTHON_PACKAGE_PREFIX "mlir_mydialect" CACHE STRING "" FORCE)
+  endif()
+  if(NOT MLIR_BINDINGS_PYTHON_NB_DOMAIN)
+    set(MLIR_BINDINGS_PYTHON_NB_DOMAIN "mlir_mydialect" CACHE STRING "" FORCE)
+  endif()
+  if(NOT MLIR_BINDINGS_PYTHON_INSTALL_PREFIX)
+    set(MLIR_BINDINGS_PYTHON_INSTALL_PREFIX "python_packages/mydialect/${MLIR_PYTHON_PACKAGE_PREFIX}" CACHE STRING "" FORCE)
+  endif()
+  find_package(Python 3.10 EXACT REQUIRED COMPONENTS Interpreter Development.Module REQUIRED)    
+  find_package(nanobind CONFIG REQUIRED HINTS "/home/mcw/.local/lib/python3.10/site-packages/nanobind/cmake")
+  add_subdirectory(python)
+endif()
+
 add_subdirectory(tools)
 
 

@@ -21,7 +21,16 @@ cmake -S . -B build && cmake --build build
 
 Create the build directory if cmake doesn't automatically create one for you. 
 
+## Python Bindings
+
+To build the python bindings, run:
+```
+cmake -S . -B build/ -DMLIR_ENABLE_BINDINGS_PYTHON=ON && cmake --build build --target mydialectPythonModules
+```
+
 ## Testing
+
+**NOTE:** Building python bindings and the `opt` tool before testing is mandatory, otherwise the python tests fail.
 
 To test, run
 
