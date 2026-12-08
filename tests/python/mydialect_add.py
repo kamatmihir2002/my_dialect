@@ -1,4 +1,4 @@
-# RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect %python3.10 %s | FileCheck %s
+# RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect python3.10 %s | FileCheck %s
 import ctypes
 
 from mlir_mydialect.ir import (
