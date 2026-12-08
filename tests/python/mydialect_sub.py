@@ -1,7 +1,6 @@
 # RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect %python3.10 %s | FileCheck %s
 import ctypes
-import numpy as np
-import torch
+
 
 from mlir_mydialect.ir import (
     Context,
@@ -72,7 +71,7 @@ with Context():
     result_np = resptr[0]
 
     dif = (a - b) - result_np
-    
+
     # CHECK: PASS
     if (dif > 0):
         print("FAIL")
@@ -86,7 +85,7 @@ with Context():
     result_np = resptr[0]
 
     dif = (a - b) - result_np
-    
+
     # CHECK: PASS
     if (dif > 0):
         print("FAIL")
