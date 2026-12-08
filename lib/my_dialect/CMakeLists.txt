@@ -14,4 +14,5 @@ add_mlir_dialect_library(MLIRmy_dialect
         LINK_LIBS PUBLIC
         MLIRIR
         MLIRInferTypeOpInterface
+        MLIRArithDialect
         )
