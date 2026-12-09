@@ -19,6 +19,22 @@ FOLDING
 
 /** ADD op canonicalization + folding */
 
+/**
+Folding: restricted type of canonicalization that does not allow new ops to be created
+and only allows the current op to be replaced.
+
+useful for canonicalizations of ops like a + 0 or a * 1 to just a
+
+also useful for compile time constant operations (compile time add and sub in this case)
+
+If multiple results, fold method has this form:
+
+LogicalResult MyOp::fold(FoldAdaptor adaptor,
+                         SmallVectorImpl<OpFoldResult> &results) {
+  ...
+}
+
+*/
 
 OpFoldResult mydialect::dialect_add::fold(FoldAdaptor adaptor) {
   auto a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
@@ -151,7 +167,10 @@ static LogicalResult SubAddConstantExpr(mydialect::dialect_add addop, PatternRew
   return success();
 }
 
-/** definition for method provided by hasCanonicalizer = 1 */
+/** 
+method for when an op has multiple canonicalization patterns to be matched (tablegen hasCanonicalizer = 1)
+When we need to add multiple pattern matches to canonicalize, we use this method and add patterns to the rewrite set
+*/
 void mydialect::dialect_add::getCanonicalizationPatterns(RewritePatternSet& set, MLIRContext* context) {
   set.add(AddAddConstantExpr);
   set.add(SubAddConstantExpr);
@@ -183,7 +202,10 @@ OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
   return {};
 }
 
-/** method for when an op has a single canonicalization method hasCanonicalizeMethod = 1 */
+/** 
+method for when an op has a single canonicalization method hasCanonicalizeMethod = 1 
+When there is no particular requirement to add multiple pattern matches to canonicalize.
+*/
 LogicalResult mydialect::dialect_sub::canonicalize(dialect_sub subop, mlir::PatternRewriter& rewriter) {
   
   /** 
