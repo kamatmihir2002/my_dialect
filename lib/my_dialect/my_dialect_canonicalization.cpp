@@ -82,9 +82,6 @@ static LogicalResult AddAddConstantExpr(mydialect::dialect_add addop, PatternRew
     return failure();
   }
 
-  if (!op1_add.getValueRes().hasOneUse())
-    return failure();
-
   auto v1 = op1_add.getValueA();
   auto c2const = op1_add.getValueB();
   IntegerAttr c1Attr;
@@ -141,9 +138,6 @@ static LogicalResult SubAddConstantExpr(mydialect::dialect_add addop, PatternRew
     return failure();
   }
 
-  if (!op1_sub.getValueRes().hasOneUse())
-    return failure();
-
   auto v1 = op1_sub.getValueA();
   auto c1const = op1_sub.getValueB();
 
@@ -199,7 +193,6 @@ static LogicalResult ReorderAddSubToSubAdd(mydialect::dialect_sub subop, Pattern
   if (!addop) {
     return failure();
   }
-
 
   auto v1 = addop.getValueA();
   auto v2 = addop.getValueB();
