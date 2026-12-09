@@ -12,14 +12,12 @@
 #include "mlir/Dialect/Arith/IR/Arith.h"
 
 using namespace mlir;
-/**
 
-Lowerings defined here:
-
-*/
 /**
 FOLDING
 */
+
+/** ADD op canonicalization + folding */
 
 
 OpFoldResult mydialect::dialect_add::fold(FoldAdaptor adaptor) {
@@ -39,28 +37,6 @@ OpFoldResult mydialect::dialect_add::fold(FoldAdaptor adaptor) {
 
   return {};
 }
-
-
-OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
-  auto a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
-  
-  auto b = dyn_cast_or_null<IntegerAttr>(adaptor.getValueB());
-  
-  if (b) {
-    if (b.getValue().isZero())
-      return getValueA();
-  }
-
-  if (a && b) {
-    unsigned max_width = std::max(a.getValue().getBitWidth(), b.getValue().getBitWidth());
-    return IntegerAttr::get(getType(), a.getValue().sext(max_width) - b.getValue().sext(max_width));
-  }
-  return {};
-}
-
-/**
-CANONICALIZATION
-*/
 
 static LogicalResult AddAddConstantExpr(mydialect::dialect_add addop, PatternRewriter& rewriter) {
 
@@ -175,13 +151,40 @@ static LogicalResult SubAddConstantExpr(mydialect::dialect_add addop, PatternRew
   return success();
 }
 
+/** definition for method provided by hasCanonicalizer = 1 */
+void mydialect::dialect_add::getCanonicalizationPatterns(RewritePatternSet& set, MLIRContext* context) {
+  set.add(AddAddConstantExpr);
+  set.add(SubAddConstantExpr);
+}
+
 static Type maxWidthType(Type a, Type b) {
   if (a.getIntOrFloatBitWidth() > b.getIntOrFloatBitWidth())
     return a;
   return b;
 }
 
-static LogicalResult ReorderAddSubToSubAdd(mydialect::dialect_sub subop, PatternRewriter& rewriter) {
+
+/** SUB op canonicalization + folding */
+
+OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
+  auto a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
+  
+  auto b = dyn_cast_or_null<IntegerAttr>(adaptor.getValueB());
+  
+  if (b) {
+    if (b.getValue().isZero())
+      return getValueA();
+  }
+
+  if (a && b) {
+    unsigned max_width = std::max(a.getValue().getBitWidth(), b.getValue().getBitWidth());
+    return IntegerAttr::get(getType(), a.getValue().sext(max_width) - b.getValue().sext(max_width));
+  }
+  return {};
+}
+
+/** method for when an op has a single canonicalization method hasCanonicalizeMethod = 1 */
+LogicalResult mydialect::dialect_sub::canonicalize(dialect_sub subop, mlir::PatternRewriter& rewriter) {
   
   /** 
     a + b; res - c -> a - c; res + b
@@ -189,7 +192,7 @@ static LogicalResult ReorderAddSubToSubAdd(mydialect::dialect_sub subop, Pattern
     v1 + v2 , res - v3 -> v1 - v3, res + v2 
   */
 
-  auto addop = subop.getValueA().getDefiningOp<mydialect::dialect_add>();
+  auto addop = subop.getValueA().getDefiningOp<dialect_add>();
   if (!addop) {
     return failure();
   }
@@ -203,21 +206,11 @@ static LogicalResult ReorderAddSubToSubAdd(mydialect::dialect_sub subop, Pattern
 
   Value v3 = subop.getValueB();
   Type v1v3maxtype = maxWidthType(v1.getType(), v3.getType());
-  Value res = rewriter.replaceOpWithNewOp<mydialect::dialect_sub>(addop, v1v3maxtype, v1, v3);
+  Value res = rewriter.replaceOpWithNewOp<dialect_sub>(addop, v1v3maxtype, v1, v3);
 
   // Type v2vresmaxtype = maxWidthType(res.getType(), v2.getType());
-  rewriter.replaceOpWithNewOp<mydialect::dialect_add>(subop, res.getType(), res, v2);
+  rewriter.replaceOpWithNewOp<dialect_add>(subop, res.getType(), res, v2);
 
   return success();
 }
 
-
-void mydialect::dialect_add::getCanonicalizationPatterns(RewritePatternSet& set, MLIRContext* context) {
-  set.add(AddAddConstantExpr);
-  set.add(SubAddConstantExpr);
-}
-
-
-void mydialect::dialect_sub::getCanonicalizationPatterns(RewritePatternSet& set, MLIRContext* context) {
-  set.add(ReorderAddSubToSubAdd);
-}

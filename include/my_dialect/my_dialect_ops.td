@@ -25,7 +25,7 @@ def my_dialect_sub : my_dialect_op<"sub", [Pure]> {
     let results = (outs AnyTypeOf<[I8, I16, I32]>:$value_res);
     let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` `:` attr-dict type($value_res)";
     let hasVerifier = 1;
-    let hasCanonicalizer = 1;
+    let hasCanonicalizeMethod = 1;
     let hasFolder = 1;
 }
 
