@@ -204,7 +204,8 @@ OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
 
 /** 
 method for when an op has a single canonicalization method hasCanonicalizeMethod = 1 
-When there is no particular requirement to add multiple pattern matches to canonicalize.
+When there is no particular requirement to add multiple pattern matches to canonicalize, 
+i.e. there is one canonicalization pattern per op.
 */
 LogicalResult mydialect::dialect_sub::canonicalize(dialect_sub subop, mlir::PatternRewriter& rewriter) {
   
