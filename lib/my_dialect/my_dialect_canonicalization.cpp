@@ -99,16 +99,11 @@ OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
     folds mydialect.sub a, 0 to a  
   */
   
-  // we use dyn_cast_if_present to narrow the type returned by adaptor.getValueA()
-  /**
-    adaptor.getValueA() only returns attributes. If value is not an attribute, it returns null.
-    Here however narrowing of type from Attribute to IntegerAttr is still required.
-    We dont want this to crash if input is null or if getValueA is not a constant attrib,
-     so we use dynamic casts.
-  */
-  IntegerAttr a = dyn_cast_if_present<IntegerAttr>(adaptor.getValueA());
+  // we use cast_if_present to narrow the type returned by adaptor.getValueA()
   
-  IntegerAttr b = dyn_cast_if_present<IntegerAttr>(adaptor.getValueB());
+  IntegerAttr a = cast_if_present<IntegerAttr>(adaptor.getValueA());
+  
+  IntegerAttr b = cast_if_present<IntegerAttr>(adaptor.getValueB());
   
   if (b) {
     if (b.getValue().isZero())
