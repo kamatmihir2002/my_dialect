@@ -230,23 +230,23 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     Value b = adaptor.getValueB();
     Value out = adaptor.getValueOut();
 
-    auto shapedType = llvm::cast<ShapedType>(a.getType());
+    ShapedType shapedType = llvm::cast<ShapedType>(a.getType());
     int64_t rank = shapedType.getRank();
 
     AffineMap idMap = rewriter.getMultiDimIdentityMap(rank);
     SmallVector<AffineMap, 3> indexingMaps3 = {idMap, idMap, idMap};
     SmallVector<AffineMap, 2> indexingMaps2 = {idMap, idMap};
 
-    auto k_add = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::add);
-    auto k_abs = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::abs);
-    auto k_sub = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::sub);
-    auto k_negf = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::negf);
-    auto k_exp = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::exp);
-    auto k_log1p = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::log1p);
-    auto k_max_signed = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::max_signed);
+    linalg::ElementwiseKindAttr k_add = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::add);
+    linalg::ElementwiseKindAttr k_abs = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::abs);
+    linalg::ElementwiseKindAttr k_sub = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::sub);
+    linalg::ElementwiseKindAttr k_negf = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::negf);
+    linalg::ElementwiseKindAttr k_exp = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::exp);
+    linalg::ElementwiseKindAttr k_log1p = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::log1p);
+    linalg::ElementwiseKindAttr k_max_signed = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::max_signed);
 
     // k = linalg elementwise max_signed a, b
-    auto vb5 = linalg::ElementwiseOp::create(rewriter, loc,
+    Value vb5 = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ SmallVector<Value>{a, b}, 
       /**outs*/ ValueRange(out),
       k_max_signed,
@@ -254,7 +254,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     ).getResult(0);
 
     // p = linalg elementwise sub a, b
-    auto va1 = linalg::ElementwiseOp::create(rewriter, loc,
+    Value va1 = linalg::ElementwiseOp::create(rewriter, loc,
         /**ins*/ SmallVector<Value>{a, b}, 
         /**outs*/ ValueRange(out),
         k_sub,
@@ -262,7 +262,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
       ).getResult(0);
 
     // q = linalg elementwise abs p
-    auto va2 = linalg::ElementwiseOp::create(rewriter, loc,
+    Value va2 = linalg::ElementwiseOp::create(rewriter, loc,
         /**ins*/ ValueRange(va1), 
         /**outs*/ ValueRange(out),
         k_abs,
@@ -270,7 +270,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
       ).getResult(0);
     
     // r = linalg elementwise negf q
-     auto va3 = linalg::ElementwiseOp::create(rewriter, loc,
+     Value va3 = linalg::ElementwiseOp::create(rewriter, loc,
         /**ins*/ ValueRange(va2), 
         /**outs*/ ValueRange(out),
         k_negf,
@@ -278,7 +278,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
       ).getResult(0);
 
     // s = linalg elementwise exp r
-    auto va4 = linalg::ElementwiseOp::create(rewriter, loc,
+    Value va4 = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ ValueRange(va3), 
       /**outs*/ ValueRange(out),
       k_exp,
@@ -286,7 +286,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     ).getResult(0);
 
     // u = linalg elementwise log1p t
-    auto va5 = linalg::ElementwiseOp::create(rewriter, loc,
+    Value va5 = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ ValueRange(va4), 
       /**outs*/ ValueRange(out),
       k_log1p,
@@ -296,7 +296,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     
 
     // res = linalg elementwise add k, u
-    auto resf = linalg::ElementwiseOp::create(rewriter, loc,
+    Value resf = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ SmallVector<Value>{va5, vb5}, 
       /**outs*/ ValueRange(out),
       k_add,

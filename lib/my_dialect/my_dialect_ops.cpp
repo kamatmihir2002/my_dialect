@@ -14,13 +14,13 @@ LogicalResult mydialect::dialect_add::verify() {
     Type var_res = getValueRes().getType();
    
     unsigned int wa = 0, wb = 0, wres = 0;
-    if (auto intType = dyn_cast<IntegerType>(var_a)) {
+    if (IntegerType intType = dyn_cast<IntegerType>(var_a)) {
         wa = intType.getWidth();
     }
-    if (auto intType = dyn_cast<IntegerType>(var_b)) {
+    if (IntegerType intType = dyn_cast<IntegerType>(var_b)) {
         wb = intType.getWidth();
     }
-    if (auto intType = dyn_cast<IntegerType>(var_res)) {
+    if (IntegerType intType = dyn_cast<IntegerType>(var_res)) {
         wres = intType.getWidth();
     }
 
@@ -38,13 +38,13 @@ LogicalResult mydialect::dialect_sub::verify() {
     Type var_res = getValueRes().getType();
 
     unsigned int wa = 0, wb = 0, wres = 0;
-    if (auto intType = dyn_cast<IntegerType>(var_a)) {
+    if (IntegerType intType = dyn_cast<IntegerType>(var_a)) {
         wa = intType.getWidth();
     }
-    if (auto intType = dyn_cast<IntegerType>(var_b)) {
+    if (IntegerType intType = dyn_cast<IntegerType>(var_b)) {
         wb = intType.getWidth();
     }
-    if (auto intType = dyn_cast<IntegerType>(var_res)) {
+    if (IntegerType intType = dyn_cast<IntegerType>(var_res)) {
         wres = intType.getWidth();
     }
 

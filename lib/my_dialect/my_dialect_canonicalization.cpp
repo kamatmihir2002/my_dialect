@@ -37,9 +37,9 @@ LogicalResult MyOp::fold(FoldAdaptor adaptor,
 */
 
 OpFoldResult mydialect::dialect_add::fold(FoldAdaptor adaptor) {
-  auto a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
+  IntegerAttr a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
   
-  auto b = dyn_cast_or_null<IntegerAttr>(adaptor.getValueB());
+  IntegerAttr b = dyn_cast_or_null<IntegerAttr>(adaptor.getValueB());
   
   if (b) {
     if (b.getValue().isZero())
@@ -67,15 +67,15 @@ static LogicalResult AddAddConstantExpr(mydialect::dialect_add addop, PatternRew
   Location loc = addop.getLoc();
 
   Type restype = addop.getValueRes().getType();
-  auto c1const = addop.getValueB();
-  auto op1_add = addop.getValueA().getDefiningOp<mydialect::dialect_add>();
+  Value c1const = addop.getValueB();
+  mydialect::dialect_add op1_add = addop.getValueA().getDefiningOp<mydialect::dialect_add>();
   
   if (!op1_add) {
     return failure();
   }
 
-  auto v1 = op1_add.getValueA();
-  auto c2const = op1_add.getValueB();
+  Value v1 = op1_add.getValueA();
+  Value c2const = op1_add.getValueB();
   IntegerAttr c1Attr;
   IntegerAttr c2Attr;
   if (!matchPattern(c1const, m_Constant(&c1Attr))) {
@@ -102,7 +102,7 @@ static LogicalResult AddAddConstantExpr(mydialect::dialect_add addop, PatternRew
 
   APInt cres = c1 + c2;
   
-  auto iattr = IntegerAttr::get(maxwidth_type, cres.getSExtValue());
+  IntegerAttr iattr = IntegerAttr::get(maxwidth_type, cres.getSExtValue());
   Value v = arith::ConstantOp::create(rewriter, loc, maxwidth_type, iattr);
   
   rewriter.replaceOpWithNewOp<mydialect::dialect_add>(addop, restype, v1, v);
@@ -123,15 +123,15 @@ static LogicalResult SubAddConstantExpr(mydialect::dialect_add addop, PatternRew
   Location loc = addop.getLoc();
 
   Type restype = addop.getValueRes().getType();
-  auto c2const = addop.getValueB();
-  auto op1_sub = addop.getValueA().getDefiningOp<mydialect::dialect_sub>();
+  Value c2const = addop.getValueB();
+  mydialect::dialect_sub op1_sub = addop.getValueA().getDefiningOp<mydialect::dialect_sub>();
 
   if (!op1_sub) {
     return failure();
   }
 
-  auto v1 = op1_sub.getValueA();
-  auto c1const = op1_sub.getValueB();
+  Value v1 = op1_sub.getValueA();
+  Value c1const = op1_sub.getValueB();
 
   IntegerAttr c1Attr;
   IntegerAttr c2Attr;
@@ -159,7 +159,7 @@ static LogicalResult SubAddConstantExpr(mydialect::dialect_add addop, PatternRew
 
   APInt cres = c2 - c1;
   
-  auto iattr = IntegerAttr::get(maxwidth_type, cres.getSExtValue());
+  IntegerAttr iattr = IntegerAttr::get(maxwidth_type, cres.getSExtValue());
   Value v = arith::ConstantOp::create(rewriter, loc, maxwidth_type, iattr);
   
   rewriter.replaceOpWithNewOp<mydialect::dialect_add>(addop, restype, v1, v);
@@ -186,9 +186,9 @@ static Type maxWidthType(Type a, Type b) {
 /** SUB op canonicalization + folding */
 
 OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
-  auto a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
+  IntegerAttr a = dyn_cast_or_null<IntegerAttr>(adaptor.getValueA());
   
-  auto b = dyn_cast_or_null<IntegerAttr>(adaptor.getValueB());
+  IntegerAttr b = dyn_cast_or_null<IntegerAttr>(adaptor.getValueB());
   
   if (b) {
     if (b.getValue().isZero())
@@ -215,13 +215,13 @@ LogicalResult mydialect::dialect_sub::canonicalize(dialect_sub subop, mlir::Patt
     v1 + v2 , res - v3 -> v1 - v3, res + v2 
   */
 
-  auto addop = subop.getValueA().getDefiningOp<dialect_add>();
+  dialect_add addop = subop.getValueA().getDefiningOp<dialect_add>();
   if (!addop) {
     return failure();
   }
 
-  auto v1 = addop.getValueA();
-  auto v2 = addop.getValueB();
+  Value v1 = addop.getValueA();
+  Value v2 = addop.getValueB();
   
   // check if the result is only used in the next op otherwise do not reorder.
   if (!addop.getValueRes().hasOneUse())
