@@ -94,7 +94,7 @@ LogicalResult mydialect::dialect_add::canonicalize(dialect_add addop, PatternRew
 
   IntegerAttr iattr = IntegerAttr::get(maxwidth_type, cres.getSExtValue());
   // print iattr size conversion if there are any options.
-  // std::cout<<"// iattr width: "<<iattr.getType().getIntOrFloatBitWidth()<<"\n// }\n\n";
+  // std::cout<<"// iattr value: "<<iattr.getInt()<<"\n// }\n\n";
   Value v = arith::ConstantOp::create(rewriter, loc, maxwidth_type, iattr);
   
   rewriter.replaceOpWithNewOp<dialect_add>(addop, restype, v1, v);

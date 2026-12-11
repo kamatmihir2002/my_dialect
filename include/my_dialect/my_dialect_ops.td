@@ -14,7 +14,7 @@ def my_dialect_add : my_dialect_op<"add", [Commutative, Pure]> {
     let arguments = (ins AnyTypeOf<[I8, I16, I32]>:$value_a, AnyTypeOf<[I8, I16, I32]>:$value_b);
     let results = (outs AnyTypeOf<[I8, I16, I32]>:$value_res);
     let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` `:` attr-dict type($value_res)";
-    let hasVerifier = 1;
+    // let hasVerifier = 1;
     let hasCanonicalizeMethod = 1;
     // let hasFolder = 1;
 }
@@ -24,7 +24,7 @@ def my_dialect_sub : my_dialect_op<"sub", [Pure]> {
     let arguments = (ins AnyTypeOf<[I8, I16, I32]>:$value_a, AnyTypeOf<[I8, I16, I32]>:$value_b);
     let results = (outs AnyTypeOf<[I8, I16, I32]>:$value_res);
     let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` `:` attr-dict type($value_res)";
-    let hasVerifier = 1;
+    // let hasVerifier = 1;
     // let hasCanonicalizeMethod = 1;
     let hasFolder = 1;
 }
