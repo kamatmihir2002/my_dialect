@@ -13,8 +13,85 @@
 #include "mlir/Transforms/DialectConversion.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/IR/TypeUtilities.h"
+#include <cinttypes>
+#include <type_traits>
+
 
 using namespace mlir;
+
+
+// iii, fff
+template <typename dialect_operation> 
+void OperandsResultSame(dialect_operation addop, Value v1, Value v2, Type* type_to_cast, int* ext_a, int* ext_b, int* trunc_result) {
+  // integer + integer = integer
+
+    static_assert(std::is_same_v<dialect_operation, mydialect::dialect_add> || std::is_same_v<dialect_operation, mydialect::dialect_sub>, "Only for add and sub ops");
+    Type types[] = { v1.getType(),   v2.getType(), addop.getType()};
+
+    unsigned widths[3];
+    int max_i = 0;
+    for (int i = 0; i < 3; i++) {
+      widths[i] = types[i].getIntOrFloatBitWidth();
+      if (types[i].getIntOrFloatBitWidth() > types[max_i].getIntOrFloatBitWidth()) {
+        max_i = i;
+      }
+    }
+
+    Type maxwidth_type = types[max_i];
+    *type_to_cast = maxwidth_type;
+    unsigned maxwidth = maxwidth_type.getIntOrFloatBitWidth();
+
+    // extend arg1 if less
+    if (maxwidth > widths[0])
+      *ext_a = 1;
+
+    // extend arg2 if less
+    if (maxwidth > widths[1]) 
+      *ext_b = 1;
+      
+    // truncate to result if result less than max width
+    if (widths[2] < maxwidth) 
+      *trunc_result = 1;
+}
+
+// ifi, fii, ffi
+template <typename dialect_operation>
+void OperandsResultDifferent(dialect_operation addop, Value vfloat, Value vint, Value res_values[2], int* cvt) {
+  
+  static_assert(std::is_same_v<dialect_operation, mydialect::dialect_add> || std::is_same_v<dialect_operation, mydialect::dialect_sub>, "Only for add and sub ops");
+ 
+  // ffi
+  if (isa<FloatType>(vint.getType()) && isa<FloatType>(vfloat.getType())) {
+    // both are floats
+    Value vf1 = vint;
+    Value vf2 = vfloat;
+
+    Value otherv = vf2;
+    Value maxv = vf1;
+    if (vf2.getType().getIntOrFloatBitWidth() > vf1.getType().getIntOrFloatBitWidth()) {
+      maxv = vf2;
+      otherv = vf1;
+      *cvt = 1;
+    }
+    
+    res_values[0] = maxv;
+    res_values[1] = otherv;
+  }
+  else {
+    if (isa<FloatType>(vint.getType())) {
+      // if vint is a float, swap them
+      Value t = vint;
+      vint = vfloat;
+      vfloat = t;
+    }
+    *cvt = 0;
+    res_values[0] = vfloat;
+    res_values[1] = vint;
+  }
+}
+ 
+// TODO: iff, fif, iif
+
 /** LOWERINGS */
 class lower_add : public OpConversionPattern<mydialect::dialect_add> {
   using OpConversionPattern<mydialect::dialect_add>::OpConversionPattern;
@@ -22,73 +99,81 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
   // any other options other than matchandrewrite
   LogicalResult matchAndRewrite(mydialect::dialect_add addop, OpAdaptor adaptor, ConversionPatternRewriter& rewriter) const override {
     /** put rewrite here */
-    
+
     Location loc = addop.getLoc();
 
-    // get the largest width and types of all
-    Value v1 = adaptor.getValueA();
-    Value v2 = adaptor.getValueB();
+    if (isa<IntegerType>(addop.getType())) {
+      
+      if (isa<IntegerType>(adaptor.getValueA().getType())
+        && isa<IntegerType>(adaptor.getValueB().getType())
+      ) {
+          Value va = adaptor.getValueA();
+          Value vb = adaptor.getValueB();
+          int ext_a = 0, ext_b = 0, trunc_result = 0;
+          Type type_to_cast;
 
-    Type t1 = v1.getType();
-    Type t2 = v2.getType();
-    Type tres = addop.getType();
+          OperandsResultSame<mydialect::dialect_add>(addop, adaptor.getValueA(), adaptor.getValueB(), &type_to_cast, &ext_a,&ext_b, &trunc_result);
+          
+          if (ext_a)
+            va = arith::ExtSIOp::create(rewriter, loc, type_to_cast, va);
+          if (ext_b)
+            vb = arith::ExtSIOp::create(rewriter, loc, type_to_cast, vb);
 
-    
-    unsigned w1 = t1.getIntOrFloatBitWidth();
-    unsigned w2 = t2.getIntOrFloatBitWidth();
-    unsigned wres = tres.getIntOrFloatBitWidth();
+          Value vc = arith::AddIOp::create(rewriter, loc, va, vb);
 
-    // (a > b)? (a > c)? a:c : (b > c)? b:c
-    // store both the max width and the type with the max width
-    Type maxwidth_type;
-    unsigned maxwidth = 0;
+          if (trunc_result)
+            vc = arith::TruncIOp::create(rewriter, loc, addop.getType(), vc);
+          
+          rewriter.replaceOp(addop, vc);
+          return success();
+      } else if (isa<FloatType>(adaptor.getValueA().getType())
+        || isa<FloatType>(adaptor.getValueB().getType())
+      ) {
+          Value res_values[2]; int cvt = 0;
 
-    if (w1 > w2) {
-      if (w1 > wres) {
-        maxwidth = w1;
-        maxwidth_type = t1;
-      }
-      else {
-        maxwidth = wres;
-        maxwidth_type = tres;
+          OperandsResultDifferent<mydialect::dialect_add>(addop, adaptor.getValueA(), adaptor.getValueB(), res_values, &cvt);
+          
+          Value va = res_values[1];
+          
+          if (cvt == 1) 
+            va = arith::ExtFOp::create(rewriter, loc, res_values[0].getType(), res_values[1]);
+          else 
+            va = arith::SIToFPOp::create(rewriter, loc, res_values[0].getType(), res_values[1]);
+
+          Value vb = arith::AddFOp::create(rewriter, loc, res_values[0], va);
+          Value vc = arith::FPToSIOp::create(rewriter, loc, addop.getType(), vb);
+  
+          rewriter.replaceOp(addop, vc);
+          return success();
       }
     }
     else {
-      if (w2 > wres) {
-        maxwidth = w2;
-        maxwidth_type = t2;
-      }
-      else {
-        maxwidth = wres;
-        maxwidth_type = tres;
-      }
-    }
+      if (isa<FloatType>(adaptor.getValueA().getType()) 
+      && isa<FloatType>(adaptor.getValueB().getType())) 
+      {
+        Value va = adaptor.getValueA();
+        Value vb = adaptor.getValueB();
+        int ext_a = 0, ext_b = 0, trunc_result = 0;
+        Type type_to_cast;
 
-
-    // extend arg1 if less
-    if (maxwidth > w1) {
-      v1 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v1);
-    }
-
-    // extend arg2 if less
-    if (maxwidth > w2) {
-      v2 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v2);
-    }
-
-    // add
-    Value v3 = arith::AddIOp::create(rewriter, loc, v1, v2);
+        OperandsResultSame<mydialect::dialect_add>(addop, adaptor.getValueA(), adaptor.getValueB(), &type_to_cast, &ext_a,&ext_b, &trunc_result);
+        
+        if (ext_a) 
+          va = arith::ExtFOp::create(rewriter, loc, type_to_cast, va);
     
-    // truncate to result if result less than max width
-    if (wres < maxwidth) {
-      v3 = arith::TruncIOp::create(rewriter, loc, tres, v3);
-    }
-    if (wres > maxwidth) {
-      v3 = arith::ExtSIOp::create(rewriter, loc, tres, v3);
-    }
+        if (ext_b) 
+          vb = arith::ExtFOp::create(rewriter, loc, type_to_cast, vb);
 
-    rewriter.replaceOp(addop, v3);
-    
-    return success();
+        Value vc = arith::AddFOp::create(rewriter, loc, va, vb);
+
+        if (trunc_result) 
+          vc = arith::TruncFOp::create(rewriter, loc, addop.getType(), vc);
+        
+        rewriter.replaceOp(addop, vc);
+        return success();
+      }
+    }
+    return failure();
   }
 };
 
@@ -97,73 +182,81 @@ class lower_sub : public OpConversionPattern<mydialect::dialect_sub> {
 
   LogicalResult matchAndRewrite(mydialect::dialect_sub subop, OpAdaptor adaptor, ConversionPatternRewriter& rewriter) const override {
     /** put rewrite here */
-    
+
     Location loc = subop.getLoc();
 
-    // get the largest width and types of all
-    Value v1 = adaptor.getValueA();
-    Value v2 = adaptor.getValueB();
+    if (isa<IntegerType>(subop.getType())) {
+      
+      if (isa<IntegerType>(adaptor.getValueA().getType())
+        && isa<IntegerType>(adaptor.getValueB().getType())
+      ) {
+          Value va = adaptor.getValueA();
+          Value vb = adaptor.getValueB();
+          int ext_a = 0, ext_b = 0, trunc_result = 0;
+          Type type_to_cast;
 
-    Type t1 = v1.getType();
-    Type t2 = v2.getType();
-    Type tres = subop.getType();
+          OperandsResultSame<mydialect::dialect_sub>(subop, adaptor.getValueA(), adaptor.getValueB(), &type_to_cast, &ext_a,&ext_b, &trunc_result);
+          
+          if (ext_a)
+            va = arith::ExtSIOp::create(rewriter, loc, type_to_cast, va);
+          if (ext_b)
+            vb = arith::ExtSIOp::create(rewriter, loc, type_to_cast, vb);
 
-    
-    unsigned w1 = t1.getIntOrFloatBitWidth();
-    unsigned w2 = t2.getIntOrFloatBitWidth();
-    unsigned wres = tres.getIntOrFloatBitWidth();
+          Value vc = arith::SubIOp::create(rewriter, loc, va, vb);
 
-    // (a > b)? (a > c)? a:c : (b > c)? b:c
-    // store both the max width and the type with the max width
-    Type maxwidth_type;
-    unsigned maxwidth = 0;
+          if (trunc_result)
+            vc = arith::TruncIOp::create(rewriter, loc, subop.getType(), vc);
+          
+          rewriter.replaceOp(subop, vc);
+          return success();
+      } else if (isa<FloatType>(adaptor.getValueA().getType())
+        || isa<FloatType>(adaptor.getValueB().getType())
+      ) {
+          Value res_values[2]; int cvt = 0;
 
-    if (w1 > w2) {
-      if (w1 > wres) {
-        maxwidth = w1;
-        maxwidth_type = t1;
-      }
-      else {
-        maxwidth = wres;
-        maxwidth_type = tres;
+          OperandsResultDifferent<mydialect::dialect_sub>(subop, adaptor.getValueA(), adaptor.getValueB(), res_values, &cvt);
+          
+          Value va = res_values[1];
+          
+          if (cvt == 1) 
+            va = arith::ExtFOp::create(rewriter, loc, res_values[0].getType(), res_values[1]);
+          else 
+            va = arith::SIToFPOp::create(rewriter, loc, res_values[0].getType(), res_values[1]);
+
+          Value vb = arith::SubFOp::create(rewriter, loc, res_values[0], va);
+          Value vc = arith::FPToSIOp::create(rewriter, loc, subop.getType(), vb);
+  
+          rewriter.replaceOp(subop, vc);
+          return success();
       }
     }
     else {
-      if (w2 > wres) {
-        maxwidth = w2;
-        maxwidth_type = t2;
-      }
-      else {
-        maxwidth = wres;
-        maxwidth_type = tres;
-      }
-    }
+      if (isa<FloatType>(adaptor.getValueA().getType()) 
+      && isa<FloatType>(adaptor.getValueB().getType())) 
+      {
+        Value va = adaptor.getValueA();
+        Value vb = adaptor.getValueB();
+        int ext_a = 0, ext_b = 0, trunc_result = 0;
+        Type type_to_cast;
 
-
-    // extend arg1 if less
-    if (maxwidth > w1) {
-      v1 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v1);
-    }
-
-    // extend arg2 if less
-    if (maxwidth > w2) {
-      v2 = arith::ExtSIOp::create(rewriter, loc, maxwidth_type, v2);
-    }
-
-    // sub
-    Value v3 = arith::SubIOp::create(rewriter, loc, v1, v2);
+        OperandsResultSame<mydialect::dialect_sub>(subop, adaptor.getValueA(), adaptor.getValueB(), &type_to_cast, &ext_a,&ext_b, &trunc_result);
+        
+        if (ext_a) 
+          va = arith::ExtFOp::create(rewriter, loc, type_to_cast, va);
     
-    // truncate to result if result less than max width
-    if (wres < maxwidth) {
-      v3 = arith::TruncIOp::create(rewriter, loc, tres, v3);
-    }
-    if (wres > maxwidth) {
-      v3 = arith::ExtSIOp::create(rewriter, loc, tres, v3);
-    }
+        if (ext_b) 
+          vb = arith::ExtFOp::create(rewriter, loc, type_to_cast, vb);
 
-    rewriter.replaceOp(subop, v3);
-    
-    return success();
+        Value vc = arith::SubFOp::create(rewriter, loc, va, vb);
+
+        if (trunc_result) 
+          vc = arith::TruncFOp::create(rewriter, loc, subop.getType(), vc);
+        
+        rewriter.replaceOp(subop, vc);
+        return success();
+      }
+    }
+    return failure();
   }
 };
 
