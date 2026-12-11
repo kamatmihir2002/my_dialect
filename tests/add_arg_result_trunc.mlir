@@ -6,6 +6,6 @@ func.func @add_truncate(%a : i16, %b : i32) -> i8 {
     // CHECK-NEXT: arith.addi
     // CHECK-NEXT: arith.trunci
     // CHECK-NOT: mydialect.add
-    %res = mydialect.add %a <i16> , %b <i32> : {explicit} i8
+    %res = mydialect.add %a <i16> , %b <i32> :  i8
     return %res : i8
 }

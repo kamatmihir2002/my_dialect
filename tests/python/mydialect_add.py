@@ -26,16 +26,16 @@ with Context():
 
     module = Module.parse(r"""
         func.func @add_extend(%a : i8, %b : i16) -> i32 attributes { llvm.emit_c_interface } {
-            %res = mydialect.add %a <i8> , %b <i16> : {explicit} i32
+            %res = mydialect.add %a <i8> , %b <i16> :  i32
             return %res : i32
         }
         func.func @add_same(%a : i8, %b : i16) -> i16 attributes { llvm.emit_c_interface } {
             
-            %res = mydialect.add %a <i8> , %b <i16> : {explicit} i16
+            %res = mydialect.add %a <i8> , %b <i16> :  i16
             return %res : i16
         }
         func.func @add_truncate(%a : i16, %b : i32) -> i8 attributes { llvm.emit_c_interface } {
-            %res = mydialect.add %a <i16> , %b <i32> : {explicit} i8
+            %res = mydialect.add %a <i16> , %b <i32> :  i8
             return %res : i8
         }
 
