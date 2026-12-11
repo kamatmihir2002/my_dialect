@@ -3,6 +3,6 @@
 
 #include "mlir/IR/Dialect.h"
 
-#include "my_dialect/mydialectDialect.h.inc"
+#include "my_dialect/my_dialectDialect.h.inc"
 
 #endif
