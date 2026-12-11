@@ -6,7 +6,7 @@
 namespace nb = nanobind;
 
 NB_MODULE(_mydialectDialectsNanobind, m) {
-  auto cusM = m.def_submodule("mydialect");
+  nb::module_ cusM = m.def_submodule("mydialect");
 
   cusM.def(
       "register_dialects",

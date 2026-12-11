@@ -35,6 +35,7 @@ LogicalResult MyOp::fold(FoldAdaptor adaptor,
 }
 
 */
+// #include <iostream>
 
 LogicalResult mydialect::dialect_add::canonicalize(dialect_add addop, PatternRewriter& rewriter) {
 
@@ -71,20 +72,29 @@ LogicalResult mydialect::dialect_add::canonicalize(dialect_add addop, PatternRew
   APInt c1 = c1Attr.getValue();
   APInt c2 = c2Attr.getValue();
   unsigned max_width = std::max(c1.getBitWidth(), c2.getBitWidth());
-  Type maxwidth_type;
-  if (c1.getBitWidth() != max_width) {
+  
+  Type maxwidth_type = c1Attr.getType();
+  
+  if (c1.getBitWidth() < max_width) {
     c1 = c1.sext(max_width);
     maxwidth_type = c2Attr.getType();
   }
 
-  if (c2.getBitWidth() != max_width) {
+  if (c2.getBitWidth() < max_width) {
     c2 = c2.sext(max_width);
-    maxwidth_type = c1Attr.getType();
   }
 
   APInt cres = c1 + c2;
   
+
+  // std::cout<<"// {\n// const 1 extended width: "<<c1.getBitWidth()<<"\n";
+  // std::cout<<"// const 2 extended width: "<<c2.getBitWidth()<<"\n";
+  // std::cout<<"// const res extended width: "<<cres.getBitWidth()<<"\n";
+  // std::cout<<"// result final width: "<<maxwidth_type.getIntOrFloatBitWidth()<<"\n";
+
   IntegerAttr iattr = IntegerAttr::get(maxwidth_type, cres.getSExtValue());
+  // print iattr size conversion if there are any options.
+  // std::cout<<"// iattr width: "<<iattr.getType().getIntOrFloatBitWidth()<<"\n// }\n\n";
   Value v = arith::ConstantOp::create(rewriter, loc, maxwidth_type, iattr);
   
   rewriter.replaceOpWithNewOp<dialect_add>(addop, restype, v1, v);
@@ -96,11 +106,14 @@ LogicalResult mydialect::dialect_add::canonicalize(dialect_add addop, PatternRew
 
 OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
   /**
-    folds mydialect.sub a, 0 to a  
+    folds mydialect.sub a, 0 to a 
+    folds mydialect.sub c1, c2 to c1-c2
   */
   
-  // we use cast_if_present to narrow the type returned by adaptor.getValueA()
-  
+  // why downcast?? 
+
+  // cannot access getValue if not downcast
+
   IntegerAttr a = cast_if_present<IntegerAttr>(adaptor.getValueA());
   
   IntegerAttr b = cast_if_present<IntegerAttr>(adaptor.getValueB());
@@ -110,9 +123,25 @@ OpFoldResult mydialect::dialect_sub::fold(FoldAdaptor adaptor) {
       return getValueA();
   }
 
+  // why not a??
+  // because no negation op and we cannot create ops in fold
+
+  
+  /**
+  constant a
+  constant b
+  sub a, b
+
+  constant (a - b)
+  */
   if (a && b) {
-    unsigned max_width = std::max(a.getValue().getBitWidth(), b.getValue().getBitWidth());
-    return IntegerAttr::get(getType(), a.getValue().sext(max_width) - b.getValue().sext(max_width));
+    unsigned result_width = getType().getIntOrFloatBitWidth();
+    unsigned max_width = std::max(result_width, std::max(a.getValue().getBitWidth(), b.getValue().getBitWidth()));
+    // make this semantically identical to mydialect sub conversion
+    // trunc(ext(a, w) - ext(b, w), result_width)
+    return IntegerAttr::get(getType(),
+     (a.getValue().sext(max_width) - b.getValue().sext(max_width)).trunc(result_width)
+    );
   }
   return {};
 }
