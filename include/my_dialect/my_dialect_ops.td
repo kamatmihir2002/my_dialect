@@ -42,7 +42,7 @@ def AnyStaticTensor : StaticShapeTensorOf<[I8, I16, I32, I64, F16, F32, F64]>;
 def AnyStaticFloatTensor : StaticShapeTensorOf<[F16, F32, F64]>;
 
 // Input can be integer or float, but result will always be float.
-// Input will always be a static tensor. tansors in torch always know their dimensions.
+// Input will always be a static tensor. tensors in torch always know their dimensions.
 def my_dialect_special_entr : my_dialect_op<"special_entr", [SameOperandsAndResultShape]> {
     let arguments = (ins AnyStaticTensor:$value_a);
     let results = (outs AnyStaticFloatTensor:$value_res);

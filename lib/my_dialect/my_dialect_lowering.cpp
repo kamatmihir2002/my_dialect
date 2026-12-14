@@ -411,7 +411,7 @@ class lower_special_entr : public OpConversionPattern<mydialect::dialect_special
   
     // create destination
     Location loc = special_entr_op.getLoc();
-    RankedTensorType t_type = cast<RankedTensorType>(adaptor.getValueA().getType());
+    RankedTensorType t_type = cast<RankedTensorType>(special_entr_op.getType());
     auto e_type = t_type.getElementType();
     unsigned t_rank = t_type.getRank();
 
@@ -431,31 +431,26 @@ class lower_special_entr : public OpConversionPattern<mydialect::dialect_special
       iter_parallel,
       [&](OpBuilder& b, Location loc, ValueRange args) {
         Value inp = args[0];
-        Type destType = b.getF16Type();
 
         if (isa<IntegerType>(inp.getType())) {
-          switch (inp.getType().getIntOrFloatBitWidth()) {
-            case 16:
-              destType = b.getF16Type();
-              break;
-            case 32:
-              destType = b.getF32Type();
-              break;
-            case 64:
-              destType = b.getF64Type();
-              break;
-            default:
-              break;
-          }
-          inp = arith::SIToFPOp::create(b, loc, destType, inp);
+          inp = arith::SIToFPOp::create(b, loc, b.getF32Type(), inp);
         }
-        Value z = arith::ConstantOp::create(b, loc, b.getFloatAttr(e_type, 0.0));
-        Value one = arith::ConstantOp::create(b, loc, b.getFloatAttr(e_type, 1.0));
+        else {
+          if(inp.getType().getIntOrFloatBitWidth() < 32) {
+            inp = arith::ExtFOp::create(b, loc, b.getF32Type(), inp);
+          }
+        }
+
+        Value z = arith::ConstantOp::create(b, loc, b.getFloatAttr(b.getF32Type(), 0.0));
+        Value one = arith::ConstantOp::create(b, loc, b.getFloatAttr(b.getF32Type(), 1.0));
         Value cond = arith::CmpFOp::create(b, loc, arith::CmpFPredicate::OLE, inp, z);
         Value modif_input = arith::SelectOp::create(b, loc, cond, one, inp);
         Value loginp = math::LogOp::create(b, loc, modif_input);
         Value mullog = arith::MulFOp::create(b, loc, inp, loginp);
         Value res = arith::NegFOp::create(b, loc, mullog);
+        if (e_type.getIntOrFloatBitWidth() < 32) {
+          res = arith::TruncFOp::create(b, loc, e_type, res);
+        }
         linalg::YieldOp::create(b, loc, res); 
       }
     );
