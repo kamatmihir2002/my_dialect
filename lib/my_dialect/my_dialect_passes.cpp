@@ -66,7 +66,7 @@ class lower_mydialect_pass_to_linalg : public mydialect::impl::lower_mydialect_p
     target.addLegalDialect<tensor::TensorDialect>();
 
     target.addIllegalOp<mydialect::dialect_logaddexp>();
-
+    target.addIllegalOp<mydialect::dialect_special_entr>();
     // ^^ can be adIllegalDialect as well if the entire dialect is guaranteed to be converted.
 
     RewritePatternSet set(context);

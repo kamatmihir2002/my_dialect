@@ -9,6 +9,8 @@
 
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/Dialect/Linalg/IR/Linalg.h"
+#include "mlir/Dialect/Math/IR/Math.h"
+
 
 #include "mlir/Transforms/DialectConversion.h"
 #include "mlir/IR/BuiltinOps.h"
@@ -402,6 +404,68 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
   }
 };
 
+class lower_special_entr : public OpConversionPattern<mydialect::dialect_special_entr> {
+  using OpConversionPattern<mydialect::dialect_special_entr>::OpConversionPattern;
+
+  LogicalResult matchAndRewrite(mydialect::dialect_special_entr special_entr_op, OpAdaptor adaptor, ConversionPatternRewriter& rewriter) const override {
+  
+    // create destination
+    Location loc = special_entr_op.getLoc();
+    RankedTensorType t_type = cast<RankedTensorType>(adaptor.getValueA().getType());
+    auto e_type = t_type.getElementType();
+    unsigned t_rank = t_type.getRank();
+
+    Value resv = tensor::EmptyOp::create(rewriter, loc, t_type.getShape(), e_type);
+    
+    AffineMap idMap = rewriter.getMultiDimIdentityMap(t_rank);
+
+    SmallVector<AffineMap, 2> indexingMaps2 = {idMap, idMap};
+
+    SmallVector<utils::IteratorType> iter_parallel(t_rank, utils::IteratorType::parallel);
+
+    auto genop = linalg::GenericOp::create(rewriter, loc, 
+      t_type, 
+      adaptor.getValueA(), 
+      resv, 
+      indexingMaps2,
+      iter_parallel,
+      [&](OpBuilder& b, Location loc, ValueRange args) {
+        Value inp = args[0];
+        Type destType = b.getF16Type();
+
+        if (isa<IntegerType>(inp.getType())) {
+          switch (inp.getType().getIntOrFloatBitWidth()) {
+            case 16:
+              destType = b.getF16Type();
+              break;
+            case 32:
+              destType = b.getF32Type();
+              break;
+            case 64:
+              destType = b.getF64Type();
+              break;
+            default:
+              break;
+          }
+          inp = arith::SIToFPOp::create(b, loc, destType, inp);
+        }
+        Value z = arith::ConstantOp::create(b, loc, b.getFloatAttr(e_type, 0.0));
+        Value one = arith::ConstantOp::create(b, loc, b.getFloatAttr(e_type, 1.0));
+        Value cond = arith::CmpFOp::create(b, loc, arith::CmpFPredicate::OLE, inp, z);
+        Value modif_input = arith::SelectOp::create(b, loc, cond, one, inp);
+        Value loginp = math::LogOp::create(b, loc, modif_input);
+        Value mullog = arith::MulFOp::create(b, loc, inp, loginp);
+        Value res = arith::NegFOp::create(b, loc, mullog);
+        linalg::YieldOp::create(b, loc, res); 
+      }
+    );
+   
+    rewriter.replaceOp(special_entr_op, genop.getResults());
+
+    return success();
+  }
+};
+
 void add_lowerings_arith(RewritePatternSet& set) {
   set.add<lower_add>(set.getContext());
   set.add<lower_sub>(set.getContext());
@@ -410,5 +474,6 @@ void add_lowerings_arith(RewritePatternSet& set) {
 
 void add_lowerings_linalg(RewritePatternSet& set) {
   set.add<lower_logaddexp>(set.getContext());
+  set.add<lower_special_entr>(set.getContext());
 
 }
