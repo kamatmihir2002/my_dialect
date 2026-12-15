@@ -22,7 +22,7 @@ from mlir_mydialect.runtime import (
 REGISTRY = DialectRegistry()
 register_dialects(REGISTRY)
 
-a = torch.randint(low = 0, high = 100, size = (100,), dtype = torch.int8)
+a = torch.rand((100,), dtype = torch.float16)
 a_out = torch.zeros((100,), dtype = torch.float16)
 a_special_entr = torch.special.entr(a, out = a_out)
 
@@ -61,7 +61,7 @@ with Context():
     engine = ExecutionEngine(module)
 
     a_np = np.ascontiguousarray(a.numpy())
-    ret_np = np.array((100,), dtype = np.float16)
+    ret_np = np.zeros((100,), dtype = np.float16)
 
     a_desc = get_ranked_memref_descriptor(a_np)
     ret_desc = get_ranked_memref_descriptor(ret_np)
@@ -72,6 +72,9 @@ with Context():
     engine.invoke("entr", ret_arg, in0_arg)
     result_np = ranked_memref_to_numpy(ctypes.pointer(ret_desc))
     actual = torch.from_numpy(result_np.copy())
+
+    print(actual)
+    print(a_out)
 
     dif = torch.sum(torch.pow((actual - a_out), 2.0))
     print(dif)
