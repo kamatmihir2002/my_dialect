@@ -1,3 +1,8 @@
+# COM: Test for torch.special.entr variant where the input is float16, and output arg is provided as float16.
+# 
+# input: float16 tensor
+# output: float16 tensor
+
 # RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect python3.10 %s | FileCheck %s
 import ctypes
 import numpy as np

@@ -1,3 +1,5 @@
+# COM: default special.entr behaviour. input is float32, output is float32.
+
 # RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect python3.10 %s | FileCheck %s
 import ctypes
 import numpy as np

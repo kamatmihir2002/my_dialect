@@ -1,3 +1,7 @@
+# COM: Test for torch.special.entr variant where the input is integer. This calculated default float32 entr
+# input: int8 tensor
+# output: float32 tensor
+
 # RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect python3.10 %s | FileCheck %s
 import ctypes
 import numpy as np
