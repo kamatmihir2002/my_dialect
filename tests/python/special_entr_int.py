@@ -58,9 +58,11 @@ with Context():
                     "reconcile-unrealized-casts"
                     ")"
     )
-   
-    PassManager.parse(pipeline).run(module.operation)    
 
+    
+    
+    PassManager.parse(pipeline).run(module.operation)    
+    print(module)
     engine = ExecutionEngine(module)
 
     a_np = np.ascontiguousarray(a.numpy())

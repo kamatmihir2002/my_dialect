@@ -174,6 +174,39 @@ class lower_add : public OpConversionPattern<mydialect::dialect_add> {
         rewriter.replaceOp(addop, vc);
         return success();
       }
+      else if (isa<IntegerType>(adaptor.getValueA().getType()) 
+      && isa<IntegerType>(adaptor.getValueB().getType())) {
+        Value va = arith::SIToFPOp::create(rewriter, loc, addop.getType(), adaptor.getValueA());
+        Value vb = arith::SIToFPOp::create(rewriter, loc, addop.getType(), adaptor.getValueB());
+        Value vc = arith::AddFOp::create(rewriter, loc, va, vb);
+        rewriter.replaceOp(addop, vc);
+        return success();
+      }
+      else {
+        Value vfloat = adaptor.getValueA();
+        Value vint = adaptor.getValueB();
+        if (isa<FloatType>(vint.getType())) {
+          Value t = vfloat;
+          vfloat = vint;
+          vint = t;
+        }
+        Type maxtype = addop.getType(); int truncate = 0;
+        if (maxtype.getIntOrFloatBitWidth() < vfloat.getType().getIntOrFloatBitWidth()) {
+          maxtype = vfloat.getType();
+          truncate = 1;
+        }
+        Value va = arith::SIToFPOp::create(rewriter, loc, maxtype, vint);
+        Value vb = vfloat;
+        if (maxtype != vfloat.getType()) 
+          vb = arith::ExtFOp::create(rewriter, loc, maxtype, vfloat);
+        
+        Value vc = arith::AddFOp::create(rewriter, loc, va, vb);
+
+        if (maxtype != addop.getType())
+          vc = arith::TruncFOp::create(rewriter, loc, addop.getType(), vc);
+        rewriter.replaceOp(addop, vc);
+        return success();
+      }
     }
     return failure();
   }
@@ -257,6 +290,39 @@ class lower_sub : public OpConversionPattern<mydialect::dialect_sub> {
         rewriter.replaceOp(subop, vc);
         return success();
       }
+      else if (isa<IntegerType>(adaptor.getValueA().getType()) 
+      && isa<IntegerType>(adaptor.getValueB().getType())) {
+        Value va = arith::SIToFPOp::create(rewriter, loc, subop.getType(), adaptor.getValueA());
+        Value vb = arith::SIToFPOp::create(rewriter, loc, subop.getType(), adaptor.getValueB());
+        Value vc = arith::SubFOp::create(rewriter, loc, va, vb);
+        rewriter.replaceOp(subop, vc);
+        return success();
+      }
+      else {
+        Value vfloat = adaptor.getValueA();
+        Value vint = adaptor.getValueB();
+        if (isa<FloatType>(vint.getType())) {
+          Value t = vfloat;
+          vfloat = vint;
+          vint = t;
+        }
+        Type maxtype = subop.getType(); int truncate = 0;
+        if (maxtype.getIntOrFloatBitWidth() < vfloat.getType().getIntOrFloatBitWidth()) {
+          maxtype = vfloat.getType();
+          truncate = 1;
+        }
+        Value va = arith::SIToFPOp::create(rewriter, loc, maxtype, vint);
+        Value vb = vfloat;
+        if (maxtype != vfloat.getType()) 
+          vb = arith::ExtFOp::create(rewriter, loc, maxtype, vfloat);
+        
+        Value vc = arith::SubFOp::create(rewriter, loc, va, vb);
+
+        if (maxtype != subop.getType())
+          vc = arith::TruncFOp::create(rewriter, loc, subop.getType(), vc);
+        rewriter.replaceOp(subop, vc);
+        return success();
+      }
     }
     return failure();
   }
@@ -312,6 +378,31 @@ class lower_muldiv_add : public OpConversionPattern<mydialect::dialect_muldiv_ad
     return success();
   }
 };
+
+SmallVector<unsigned> Broadcast(SmallVector<unsigned> a, SmallVector<unsigned> b) {
+  size_t ll = std::min(a.size(), b.size());
+  size_t hl = std::max(a.size(), b.size());
+  SmallVector<unsigned> c(hl);
+  
+  SmallVector<unsigned> larger_broadcast_array = a;
+  if (b.size() > larger_broadcast_array.size()) {
+    larger_broadcast_array = b;
+  }
+
+  for (size_t i = ll; i < hl; i++) {
+    c[i] = larger_broadcast_array[i];
+  }
+
+  for (size_t i = 0; i < ll; i++) {
+    c[i] = a[i];
+
+    if (a[i] == 1)
+      c[i] = b[i];
+  }
+
+  return c;
+
+}
 
 class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp> {
   using OpConversionPattern<mydialect::dialect_logaddexp>::OpConversionPattern;
@@ -423,6 +514,12 @@ class lower_special_entr : public OpConversionPattern<mydialect::dialect_special
 
     SmallVector<utils::IteratorType> iter_parallel(t_rank, utils::IteratorType::parallel);
 
+    
+    Value zero = arith::ConstantOp::create(rewriter, loc, rewriter.getFloatAttr(rewriter.getF32Type(), 0.0));
+    
+    llvm::APFloat neg_infinity = llvm::APFloat::getInf(rewriter.getF32Type().getFloatSemantics(), true);
+    Value minus_inf = arith::ConstantOp::create(rewriter, loc, rewriter.getFloatAttr(rewriter.getF32Type(), neg_infinity));
+        
     auto genop = linalg::GenericOp::create(rewriter, loc, 
       t_type, 
       adaptor.getValueA(), 
@@ -430,24 +527,27 @@ class lower_special_entr : public OpConversionPattern<mydialect::dialect_special
       indexingMaps2,
       iter_parallel,
       [&](OpBuilder& b, Location loc, ValueRange args) {
-        Value inp = args[0];
+        Value X = args[0];
 
-        if (isa<IntegerType>(inp.getType())) {
-          inp = arith::SIToFPOp::create(b, loc, b.getF32Type(), inp);
+        if (isa<IntegerType>(X.getType())) {
+          X = arith::SIToFPOp::create(b, loc, b.getF32Type(), X);
         }
         else {
-          if(inp.getType().getIntOrFloatBitWidth() < 32) {
-            inp = arith::ExtFOp::create(b, loc, b.getF32Type(), inp);
+          if(X.getType().getIntOrFloatBitWidth() < 32) {
+            X = arith::ExtFOp::create(b, loc, b.getF32Type(), X);
           }
         }
 
-        Value z = arith::ConstantOp::create(b, loc, b.getFloatAttr(b.getF32Type(), 0.0));
-        Value one = arith::ConstantOp::create(b, loc, b.getFloatAttr(b.getF32Type(), 1.0));
-        Value cond = arith::CmpFOp::create(b, loc, arith::CmpFPredicate::OLE, inp, z);
-        Value modif_input = arith::SelectOp::create(b, loc, cond, one, inp);
-        Value loginp = math::LogOp::create(b, loc, modif_input);
-        Value mullog = arith::MulFOp::create(b, loc, inp, loginp);
-        Value res = arith::NegFOp::create(b, loc, mullog);
+        Value logX = math::LogOp::create(b, loc, X);
+        Value XlogX = arith::MulFOp::create(b, loc, X, logX);
+        Value _XlogX = arith::NegFOp::create(b, loc, XlogX);
+
+        Value condLT_0 = arith::CmpFOp::create(b, loc, arith::CmpFPredicate::OLT, X, zero);
+        Value condEQ_0 = arith::CmpFOp::create(b, loc, arith::CmpFPredicate::OEQ, X, zero);
+
+        Value f1 = arith::SelectOp::create(b, loc, condEQ_0, zero, _XlogX);
+        Value res = arith::SelectOp::create(b, loc, condLT_0, minus_inf, f1);
+
         if (e_type.getIntOrFloatBitWidth() < 32) {
           res = arith::TruncFOp::create(b, loc, e_type, res);
         }

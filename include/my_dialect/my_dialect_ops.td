@@ -9,18 +9,25 @@ include "mlir/Interfaces/SideEffectInterfaces.td"
 
 class my_dialect_op<string mnemonic, list<Trait> traits = []> : Op<mydialect, mnemonic, traits>;
 
+
+def AnyStaticTensor : StaticShapeTensorOf<[I8, I16, I32, I64, F16, F32, F64]>;
+
+def AnyStaticFloatTensor : StaticShapeTensorOf<[F16, F32, F64]>;
+
+def IntegerOrFloat : AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>;
+
 // "mydialect.add (%a, %b)  : (i32, i32) -> i16
 def my_dialect_add : my_dialect_op<"add", [Commutative, Pure]> {
-    let arguments = (ins AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>:$value_a, AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>:$value_b);
-    let results = (outs AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>:$value_res);
+    let arguments = (ins IntegerOrFloat:$value_a, IntegerOrFloat:$value_b);
+    let results = (outs IntegerOrFloat:$value_res);
     let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` `:` attr-dict type($value_res)";
     let hasCanonicalizeMethod = 1;
 }
 
 
 def my_dialect_sub : my_dialect_op<"sub", [Pure]> {
-    let arguments = (ins AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>:$value_a, AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>:$value_b);
-    let results = (outs AnyTypeOf<[I8, I16, I32, I64, F16, F32, F64]>:$value_res);
+    let arguments = (ins IntegerOrFloat:$value_a, IntegerOrFloat:$value_b);
+    let results = (outs IntegerOrFloat:$value_res);
     let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` `:` attr-dict type($value_res)";
     let hasFolder = 1;
 }
@@ -36,10 +43,6 @@ def my_dialect_logaddexp : my_dialect_op<"logaddexp", [SameOperandsAndResultType
     let results = (outs AnyTensor:$value_res);
     let assemblyFormat = "$value_a `,` $value_b `out` $value_out `:` attr-dict type($value_res)";
 }
-
-def AnyStaticTensor : StaticShapeTensorOf<[I8, I16, I32, I64, F16, F32, F64]>;
-
-def AnyStaticFloatTensor : StaticShapeTensorOf<[F16, F32, F64]>;
 
 // Input can be integer or float, but result will always be float.
 // Input will always be a static tensor. tensors in torch always know their dimensions.

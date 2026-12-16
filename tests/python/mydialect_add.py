@@ -57,15 +57,18 @@ with Context():
                     ")"
     )
 
-    PassManager.parse(pipeline).run(module.operation)    
+    
+
+    PassManager.parse(pipeline).run(module.operation)   
+    print(module) 
     engine = ExecutionEngine(module)
 
     a = 8
     b = 67
     
-    aptr = (ctypes.c_int8 * 1)(a)
-    bptr = (ctypes.c_int16 * 1)(b)
-    resptr =  (ctypes.c_int32 * 1)(0)
+    aptr = ctypes.pointer(ctypes.c_int8(a))
+    bptr = ctypes.pointer(ctypes.c_int16(b))
+    resptr =  ctypes.pointer(ctypes.c_int32(0))
     engine.invoke("add_extend", aptr, bptr, resptr)
     result_np = resptr[0]
 
@@ -91,6 +94,7 @@ with Context():
     else:
         print("PASS")
 
+    # investigate these semantics
     aptr = (ctypes.c_int16 * 1)(a)
     bptr = (ctypes.c_int32 * 1)(b)
     resptr =  (ctypes.c_int8 * 1)(0)
