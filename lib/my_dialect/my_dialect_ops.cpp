@@ -4,8 +4,5 @@
 #include "mlir/IR/OpDefinition.h"
 
 
-using namespace mlir;
-
 #define GET_OP_CLASSES
-#include "my_dialect/mydialect.cpp.inc"
-
+#include "my_dialect/my_dialect.cpp.inc"

@@ -9,6 +9,8 @@ def mydialect : Dialect {
     let summary = "Custom Dialect";
     let name = "mydialect";
     let cppNamespace = "::mydialect";
+    let hasConstantMaterializer = 1;
+    let dependentDialects = ["::mlir::arith::ArithDialect"];
 }
 
 #endif
