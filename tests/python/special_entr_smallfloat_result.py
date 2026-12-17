@@ -43,24 +43,24 @@ with Context():
     """)
 
     pipeline = (
-                    "builtin.module("
-                    "canonicalize,"
-                    "mydialect-to-arith,"
-                    "mydialect-to-linalg,"
-                    "linalg-generalize-named-ops,"
-                    "linalg-fuse-elementwise-ops,"
-                    "one-shot-bufferize{bufferize-function-boundaries},"
-                    "convert-linalg-to-loops,"
-                    "convert-math-to-llvm,"
-                    "convert-scf-to-cf,"
-                    "convert-arith-to-llvm,"
-                    "finalize-memref-to-llvm,"
-                    "convert-func-to-llvm,"
-                    "convert-cf-to-llvm,"
-                    "reconcile-unrealized-casts"
-                    ")"
-    )
+                        "builtin.module("
+                        "canonicalize,"
+                        "mydialect-to-arith,"
+                        "mydialect-to-linalg,"
     
+                        "one-shot-bufferize{bufferize-function-boundaries},"
+                        "convert-linalg-to-loops,"
+                        "convert-scf-to-cf,"
+                        "convert-cf-to-llvm,"
+    
+                        "convert-math-to-llvm,"                    
+                        "convert-arith-to-llvm,"
+                        "finalize-memref-to-llvm,"
+                        "convert-func-to-llvm,"
+                        "reconcile-unrealized-casts"
+                        ")"
+        )
+        
     PassManager.parse(pipeline).run(module.operation)    
 
     engine = ExecutionEngine(module)

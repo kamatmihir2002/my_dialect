@@ -1,3 +1,5 @@
+# COM: Default logaddexp behaviour
+
 # RUN: env PYTHONPATH=%p/../../build/python_packages/mydialect python3.10 %s | FileCheck %s
 import ctypes
 import numpy as np
@@ -32,7 +34,7 @@ with Context():
 
     module = Module.parse(r"""
     func.func @lgaddexp(%a : tensor<100xf32>, %b : tensor<100xf32>) -> tensor<100xf32> attributes { llvm.emit_c_interface } {
-        %res = mydialect.logaddexp %a , %b out %b : tensor<100xf32>
+        %res = mydialect.logaddexp %a<tensor<100xf32>> , %b<tensor<100xf32>> : tensor<100xf32>
         return %res : tensor<100xf32>
     }
     """)

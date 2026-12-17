@@ -47,13 +47,8 @@ with Context():
                     "builtin.module("
                     "canonicalize,"
                     "mydialect-to-arith,"
-                    "one-shot-bufferize{bufferize-function-boundaries},"
-                    "convert-math-to-llvm,"
-                    "convert-scf-to-cf,"
                     "convert-arith-to-llvm,"
-                    "finalize-memref-to-llvm,"
                     "convert-func-to-llvm,"
-                    "convert-cf-to-llvm,"
                     "reconcile-unrealized-casts"
                     ")"
     )

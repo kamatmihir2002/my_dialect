@@ -46,16 +46,16 @@ with Context():
                     "canonicalize,"
                     "mydialect-to-arith,"
                     "mydialect-to-linalg,"
-                    "linalg-generalize-named-ops,"
-                    "linalg-fuse-elementwise-ops,"
-                    "one-shot-bufferize{bufferize-function-boundaries},"
-                    "convert-linalg-to-loops,"
-                    "convert-math-to-llvm,"
-                    "convert-scf-to-cf,"
+
+                    "one-shot-bufferize{bufferize-function-boundaries}," # tensors to buffer
+                    "convert-linalg-to-loops,"                           # linalg to loops (scf)
+                    "convert-scf-to-cf,"                                 # scf for to cf branch
+                    "convert-cf-to-llvm,"                                # final llvm pass
+
+                    "convert-math-to-llvm,"                    
                     "convert-arith-to-llvm,"
                     "finalize-memref-to-llvm,"
                     "convert-func-to-llvm,"
-                    "convert-cf-to-llvm,"
                     "reconcile-unrealized-casts"
                     ")"
     )

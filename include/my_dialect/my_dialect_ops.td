@@ -38,10 +38,10 @@ def my_dialect_muldiv_add : my_dialect_op<"muldivadd", []> {
     let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` ( `,` $opt^ `<` type($opt) `>`)? ( `by` $def_val^ )? `:` attr-dict type($value_res)";
 }
 
-def my_dialect_logaddexp : my_dialect_op<"logaddexp", [SameOperandsAndResultType]> {
-    let arguments = (ins AnyTensor:$value_a, AnyTensor:$value_b, AnyTensor:$value_out);
-    let results = (outs AnyTensor:$value_res);
-    let assemblyFormat = "$value_a `,` $value_b `out` $value_out `:` attr-dict type($value_res)";
+def my_dialect_logaddexp : my_dialect_op<"logaddexp", []> {
+    let arguments = (ins AnyStaticTensor:$value_a, AnyStaticTensor:$value_b);
+    let results = (outs AnyStaticFloatTensor:$value_res);
+    let assemblyFormat = "$value_a `<` type($value_a) `>` `,` $value_b `<` type($value_b) `>` `:` attr-dict type($value_res)";
 }
 
 // Input can be integer or float, but result will always be float.

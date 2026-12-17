@@ -16,6 +16,8 @@
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/IR/TypeUtilities.h"
 #include <cinttypes>
+#include <cstdint>
+#include <cstdio>
 #include <type_traits>
 
 
@@ -380,28 +382,56 @@ class lower_muldiv_add : public OpConversionPattern<mydialect::dialect_muldiv_ad
 };
 
 SmallVector<unsigned> Broadcast(SmallVector<unsigned> a, SmallVector<unsigned> b) {
-  size_t ll = std::min(a.size(), b.size());
-  size_t hl = std::max(a.size(), b.size());
-  SmallVector<unsigned> c(hl);
-  
+ 
   SmallVector<unsigned> larger_broadcast_array = a;
+  SmallVector<unsigned> other = b;
   if (b.size() > larger_broadcast_array.size()) {
     larger_broadcast_array = b;
+    other = a;
   }
 
-  for (size_t i = ll; i < hl; i++) {
+  SmallVector<unsigned> c(larger_broadcast_array.size());
+
+  unsigned ll = other.size();
+  unsigned hl = c.size();
+
+  for (size_t i = 0; i < hl - ll; i++) {
     c[i] = larger_broadcast_array[i];
   }
 
-  for (size_t i = 0; i < ll; i++) {
-    c[i] = a[i];
+  for (size_t i = hl - ll; i < hl; i++) {
+    c[i] = other[i - (hl - ll)];
 
-    if (a[i] == 1)
-      c[i] = b[i];
+    if (other[i - (hl - ll)] == 1)
+      c[i] = larger_broadcast_array[i];
   }
 
   return c;
+}
 
+SmallVector<AffineExpr> BuildAffineExpression(SmallVector<unsigned> src, SmallVector<unsigned> dest, MLIRContext* context) {
+  SmallVector<AffineExpr> aff_expression;
+
+  SmallVector<unsigned> larger = src;
+  SmallVector<unsigned> smaller = dest;
+  if (dest.size() > larger.size()) {
+    larger = dest;
+    smaller = src;
+  }
+  unsigned hl = larger.size();
+  unsigned ll = smaller.size();
+  unsigned diff = hl - ll;
+  for (unsigned i = 0; i < ll; i++) {
+    unsigned d_idx = i + diff;
+
+    if (src[i] == 1 && dest[d_idx] != 1 ) {
+      aff_expression.push_back(getAffineConstantExpr(0, context));
+    }
+    else {
+      aff_expression.push_back(getAffineDimExpr(d_idx, context));
+    }
+  }
+  return aff_expression;
 }
 
 class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp> {
@@ -414,14 +444,61 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
 
     Value a = adaptor.getValueA();
     Value b = adaptor.getValueB();
-    Value out = adaptor.getValueOut();
 
+    // cast a to f32
     ShapedType shapedType = llvm::cast<ShapedType>(a.getType());
-    int64_t rank = shapedType.getRank();
+    SmallVector<unsigned> a_shape(shapedType.getShape());
+    Type a_element_type = shapedType.getElementType();
+    RankedTensorType rtt_a = RankedTensorType::get(shapedType.getShape(), rewriter.getF32Type());
 
-    AffineMap idMap = rewriter.getMultiDimIdentityMap(rank);
-    SmallVector<AffineMap, 3> indexingMaps3 = {idMap, idMap, idMap};
-    SmallVector<AffineMap, 2> indexingMaps2 = {idMap, idMap};
+    if (isa<IntegerType>(a_element_type)) {
+      a = arith::SIToFPOp::create(rewriter, loc, rtt_a, a);
+    }
+    else {
+      if (a_element_type.getIntOrFloatBitWidth() < 32)
+        a = arith::ExtFOp::create(rewriter, loc, rtt_a, a);
+      else if (a_element_type.getIntOrFloatBitWidth() > 32)
+        a = arith::TruncFOp::create(rewriter, loc, rtt_a, a);
+    }
+    
+    
+    // cast b to f32
+    shapedType = llvm::cast<ShapedType>(b.getType());
+    SmallVector<unsigned> b_shape(shapedType.getShape());
+    Type b_element_type = shapedType.getElementType();
+    RankedTensorType rtt_b = RankedTensorType::get(shapedType.getShape(), rewriter.getF32Type());
+
+    if (isa<IntegerType>(b_element_type)) {
+      b = arith::SIToFPOp::create(rewriter, loc, rtt_b, b);
+    }
+    else {
+      if (b_element_type.getIntOrFloatBitWidth() < 32)
+        b = arith::ExtFOp::create(rewriter, loc, rtt_b, b);
+      else if (b_element_type.getIntOrFloatBitWidth() > 32)
+        b = arith::TruncFOp::create(rewriter, loc, rtt_b, b);
+    }
+
+    // get result type
+    shapedType = llvm::cast<ShapedType>(logaddexp_op.getType());
+    Type res_element_type = shapedType.getElementType();
+    RankedTensorType rtt_res = RankedTensorType::get(shapedType.getShape(), res_element_type);
+
+    SmallVector<unsigned> c_shape = Broadcast(a_shape, b_shape);
+    SmallVector<int64_t> c_shape_i64(c_shape.begin(), c_shape.end());
+
+    Value t_res = tensor::EmptyOp::create(rewriter, loc, c_shape_i64, rewriter.getF32Type());
+    
+    SmallVector<AffineExpr> ac_affine = BuildAffineExpression(a_shape, c_shape, getContext());
+    SmallVector<AffineExpr> bc_affine = BuildAffineExpression(b_shape, c_shape, getContext());
+
+    AffineMap acmap = AffineMap::get(c_shape.size(), 0, ac_affine, getContext());
+    AffineMap bcmap = AffineMap::get(c_shape.size(), 0, bc_affine, getContext());
+    
+    AffineMap idmap = rewriter.getMultiDimIdentityMap(c_shape.size());
+    
+    SmallVector<AffineMap, 3> indexingMaps3 = {acmap, bcmap, idmap};
+    SmallVector<AffineMap, 2> indexingMaps2 = {idmap, idmap};
+    SmallVector<AffineMap, 2> id_indexingMaps3 = {idmap, idmap, idmap};
 
     linalg::ElementwiseKindAttr k_add = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::add);
     linalg::ElementwiseKindAttr k_abs = linalg::ElementwiseKindAttr::get(rewriter.getContext(), linalg::ElementwiseKind::abs);
@@ -434,7 +511,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // k = linalg elementwise max_signed a, b
     Value vb5 = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ SmallVector<Value>{a, b}, 
-      /**outs*/ ValueRange(out),
+      /**outs*/ ValueRange(t_res),
       k_max_signed,
       rewriter.getAffineMapArrayAttr(indexingMaps3)
     ).getResult(0);
@@ -442,7 +519,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // p = linalg elementwise sub a, b
     Value va1 = linalg::ElementwiseOp::create(rewriter, loc,
         /**ins*/ SmallVector<Value>{a, b}, 
-        /**outs*/ ValueRange(out),
+        /**outs*/ ValueRange(t_res),
         k_sub,
         rewriter.getAffineMapArrayAttr(indexingMaps3)
       ).getResult(0);
@@ -450,7 +527,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // q = linalg elementwise abs p
     Value va2 = linalg::ElementwiseOp::create(rewriter, loc,
         /**ins*/ ValueRange(va1), 
-        /**outs*/ ValueRange(out),
+        /**outs*/ ValueRange(t_res),
         k_abs,
         rewriter.getAffineMapArrayAttr(indexingMaps2)
       ).getResult(0);
@@ -458,7 +535,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // r = linalg elementwise negf q
      Value va3 = linalg::ElementwiseOp::create(rewriter, loc,
         /**ins*/ ValueRange(va2), 
-        /**outs*/ ValueRange(out),
+        /**outs*/ ValueRange(t_res),
         k_negf,
         rewriter.getAffineMapArrayAttr(indexingMaps2)
       ).getResult(0);
@@ -466,7 +543,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // s = linalg elementwise exp r
     Value va4 = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ ValueRange(va3), 
-      /**outs*/ ValueRange(out),
+      /**outs*/ ValueRange(t_res),
       k_exp,
       rewriter.getAffineMapArrayAttr(indexingMaps2)
     ).getResult(0);
@@ -474,7 +551,7 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // u = linalg elementwise log1p t
     Value va5 = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ ValueRange(va4), 
-      /**outs*/ ValueRange(out),
+      /**outs*/ ValueRange(t_res),
       k_log1p,
       rewriter.getAffineMapArrayAttr(indexingMaps2)
     ).getResult(0);
@@ -484,10 +561,18 @@ class lower_logaddexp : public OpConversionPattern<mydialect::dialect_logaddexp>
     // res = linalg elementwise add k, u
     Value resf = linalg::ElementwiseOp::create(rewriter, loc,
       /**ins*/ SmallVector<Value>{va5, vb5}, 
-      /**outs*/ ValueRange(out),
+      /**outs*/ ValueRange(t_res),
       k_add,
-      rewriter.getAffineMapArrayAttr(indexingMaps3)
+      rewriter.getAffineMapArrayAttr(id_indexingMaps3)
     ).getResult(0);
+
+    if (res_element_type.getIntOrFloatBitWidth() < 32) {
+      resf = arith::TruncFOp::create(rewriter, loc, rtt_res, resf);
+    }
+
+    if (res_element_type.getIntOrFloatBitWidth() > 32) {
+      resf = arith::ExtFOp::create(rewriter, loc, rtt_res, resf);
+    }
 
     rewriter.replaceOp(logaddexp_op, resf);
     return success();
